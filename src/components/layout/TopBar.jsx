@@ -16,14 +16,17 @@ export default function TopBar() {
     <header className="relative z-30 -mx-4 mb-6 border-b border-white/[0.06] bg-ink-950/80 px-4 py-2.5 backdrop-blur-md md:sticky md:top-0 md:-mx-8 md:px-8">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
         {/* Balance chips */}
-        <div className="flex items-center gap-2" data-tour="topbar-balances">
+        <div
+          className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          data-tour="topbar-balances"
+        >
           <Chip icon="coins" label="Balance" value={balance} format={formatUSD} />
           <Chip icon="savings" label="Invested" value={investedCurrentValue} format={formatUSD} tone="brand" />
           <Chip icon="flame" label="Streak" value={streak} format={(n) => Math.round(n)} tone="amber" hideOnMobile />
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {canClaimDaily ? (
             <Button
               size="sm"
@@ -85,12 +88,12 @@ function Chip({ icon, label, value, format, tone = 'default', hideOnMobile = fal
   return (
     <div
       className={[
-        'flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2.5 py-1.5',
+        'flex shrink-0 items-center gap-1 rounded-lg border border-white/[0.07] bg-white/[0.03] px-2 py-1.5 sm:gap-1.5 sm:px-2.5',
         hideOnMobile ? 'hidden sm:flex' : '',
       ].join(' ')}
     >
-      <Icon name={icon} size={14} className={ICON_TONES[tone]} />
-      <span className="text-[10px] uppercase tracking-wide text-slate-500">{label}</span>
+      <Icon name={icon} size={14} className={['hidden sm:block', ICON_TONES[tone]].join(' ')} />
+      <span className="hidden text-[10px] uppercase tracking-wide text-slate-500 lg:inline">{label}</span>
       <AnimatedNumber value={value} format={format} className={['text-sm font-semibold', TONES[tone]].join(' ')} />
     </div>
   )

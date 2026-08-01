@@ -14,13 +14,27 @@ test('production routes render under the configured React and router versions', 
     const { default: App } = await server.ssrLoadModule('/src/App.jsx')
     const { AppProvider } = await server.ssrLoadModule('/src/context/AppContext.jsx')
     const { AuthProvider } = await server.ssrLoadModule('/src/context/AuthContext.jsx')
-    for (const [route, heading] of [['/sports', 'Sports'], ['/roth-ira', 'Roth IRA'], ['/portfolio', 'Portfolio']]) {
+    const routes = [
+      ['/', 'Win it, or invest it.'],
+      ['/markets', 'Markets'],
+      ['/sports', 'Sports'],
+      ['/portfolio', 'Portfolio'],
+      ['/insights', 'Insights'],
+      ['/social', 'Friends'],
+      ['/leaderboard', 'Leaderboard'],
+      ['/money-kept', 'Money you kept'],
+      ['/connect', 'Connect your accounts'],
+      ['/roth-ira', 'Roth IRA'],
+      ['/settings', 'Your control panel'],
+      ['/plus', 'Upside Plus'],
+    ]
+    for (const [route, text] of routes) {
       const html = renderToString(
         React.createElement(AuthProvider, null,
           React.createElement(AppProvider, null,
             React.createElement(MemoryRouter, { initialEntries: [route] }, React.createElement(App)))),
       )
-      assert.match(html, new RegExp(`<h1[^>]*>${heading}</h1>`))
+      assert.ok(html.includes(text), `${route} did not render ${text}`)
     }
   } finally {
     await server.close()

@@ -22,6 +22,7 @@ export function sites() {
     async closeBundle() {
       const outputDirectory = resolve(root, 'dist', '.openai')
       const hostingConfig = resolve(root, '.openai', 'hosting.json')
+      await rm(resolve(root, 'dist', 'server', '.dev.vars'), { force: true })
       await rm(outputDirectory, { recursive: true, force: true })
       await mkdir(outputDirectory, { recursive: true })
       if (await exists(hostingConfig)) {

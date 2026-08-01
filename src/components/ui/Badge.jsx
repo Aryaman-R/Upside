@@ -20,7 +20,7 @@ export default function Badge({ tone = 'neutral', className = '', children }) {
   return (
     <span
       className={[
-        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium',
+        'inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-center text-xs font-medium',
         TONES[tone] || TONES.neutral,
         className,
       ].join(' ')}

@@ -44,7 +44,7 @@ export default function Button({
       type={type}
       disabled={disabled || loading}
       className={[
-        'inline-flex items-center justify-center gap-2 transition-all duration-150 ease-out',
+        'inline-flex max-w-full items-center justify-center gap-2 whitespace-normal text-center transition-all duration-150 ease-out',
         'disabled:opacity-40 disabled:cursor-not-allowed disabled:translate-y-0',
         fullWidth ? 'w-full' : '',
         VARIANTS[variant],

@@ -41,7 +41,7 @@ export default function StatTile({
   return (
     <div
       className={[
-        'group surface p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.1]',
+        'group surface min-w-0 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.1]',
         accent ? 'ring-1 ring-brand-500/30 bg-gradient-to-br from-brand-700/[0.08] to-ink-850' : '',
         className,
       ].join(' ')}
@@ -71,10 +71,10 @@ export default function StatTile({
         <AnimatedNumber
           value={value}
           format={format}
-          className={['mt-3 block text-[28px] font-bold leading-none', valueTone].join(' ')}
+          className={['mt-3 block break-all text-xl font-bold leading-none sm:text-[28px]', valueTone].join(' ')}
         />
       ) : (
-        <p className={['mt-3 text-[28px] font-bold leading-none tabular-nums', valueTone].join(' ')}>{value}</p>
+        <p className={['mt-3 break-all text-xl font-bold leading-none tabular-nums sm:text-[28px]', valueTone].join(' ')}>{value}</p>
       )}
       {sub ? <p className="mt-1.5 text-xs text-slate-500">{sub}</p> : null}
     </div>

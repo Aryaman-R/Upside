@@ -66,6 +66,15 @@ export function lossSplit(stake, feeRate = 0.05) {
   return { routed: round2(stake - fee), fee }
 }
 
+/**
+ * Compound-growth of an invested amount: `principal` growing at a fixed annual
+ * `rate`, compounded yearly for `years`. Illustrative only — the app makes no
+ * real-return promise (see the Invested page disclaimer).
+ */
+export function futureValue(principal, rate, years) {
+  return round2((Number(principal) || 0) * (1 + rate) ** years)
+}
+
 // Human labels + short blurbs for the connected-account kinds.
 export const ACCOUNT_KINDS = {
   roth_ira: { label: 'Roth IRA', blurb: 'Tax-free growth for retirement' },

@@ -10,6 +10,7 @@ import AnimatedNumber from '../components/ui/AnimatedNumber.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import ConnectAccountModal from '../components/accounts/ConnectAccountModal.jsx'
 import FundBalanceModal from '../components/accounts/FundBalanceModal.jsx'
+import WithdrawModal from '../components/accounts/WithdrawModal.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { formatUSD, formatDate, accountKindLabel } from '../lib/format.js'
 
@@ -42,6 +43,7 @@ export default function ConnectAccounts() {
   const { funding, balance, destinations, defaultDestinationId, netWorth, savings, dispatch } = useApp()
   const [connectMode, setConnectMode] = useState(null) // 'funding' | 'destination' | null
   const [fund, setFund] = useState(false)
+  const [withdraw, setWithdraw] = useState(false)
 
   return (
     <div className="space-y-6">
@@ -103,9 +105,18 @@ export default function ConnectAccounts() {
                   </p>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button size="sm" onClick={() => setFund(true)}>
                   <Icon name="plusSign" size={15} /> Add funds
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setWithdraw(true)}
+                  disabled={balance <= 0}
+                  title={balance <= 0 ? 'Nothing to withdraw yet' : undefined}
+                >
+                  Withdraw
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setConnectMode('funding')}>
                   Change
@@ -205,6 +216,7 @@ export default function ConnectAccounts() {
         onClose={() => setConnectMode(null)}
       />
       <FundBalanceModal open={fund} onClose={() => setFund(false)} />
+      <WithdrawModal open={withdraw} onClose={() => setWithdraw(false)} />
     </div>
   )
 }

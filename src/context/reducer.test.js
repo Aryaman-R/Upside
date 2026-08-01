@@ -127,6 +127,15 @@ test('funding + destinations: connect, fund, set default, remove', () => {
   assert.equal(s.defaultDestinationId, 'dest-roth') // falls back to the remaining one
 })
 
+test('WITHDRAW_BALANCE debits the balance but never overdraws', () => {
+  const s0 = createInitialState()
+  const s1 = reducer(s0, { type: 'WITHDRAW_BALANCE', payload: { amount: 250 } })
+  assert.equal(s1.balance, s0.balance - 250)
+  // Over-withdraw and non-positive amounts are no-ops.
+  assert.equal(reducer(s0, { type: 'WITHDRAW_BALANCE', payload: { amount: s0.balance + 1 } }), s0)
+  assert.equal(reducer(s0, { type: 'WITHDRAW_BALANCE', payload: { amount: 0 } }), s0)
+})
+
 test('SET_SAVINGS_GOAL clamps to a minimum of 1', () => {
   const s0 = createInitialState()
   assert.equal(reducer(s0, { type: 'SET_SAVINGS_GOAL', payload: { goal: 0 } }).savings.goal, 1)

@@ -9,7 +9,7 @@ import AnimatedNumber from '../components/ui/AnimatedNumber.jsx'
 import Reveal from '../components/ui/Reveal.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import { useApp } from '../context/AppContext.jsx'
-import { formatUSD, formatDate, accountKindLabel } from '../lib/format.js'
+import { formatUSD, formatDate, accountKindLabel, futureValue } from '../lib/format.js'
 import { Link } from 'react-router-dom'
 import Icon from '../components/ui/Icon.jsx'
 
@@ -215,6 +215,37 @@ export default function MoneyKept() {
           />
         </Reveal>
       </div>
+
+      {/* Growth projection — makes the "working for your future" reframe tangible */}
+      {!isEmpty && (
+        <Reveal>
+          <Card variant="glow" className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-slate-100">If it keeps growing</h2>
+              <Badge tone="neutral">Illustrative · 7%/yr</Badge>
+            </div>
+            <p className="text-sm text-slate-400">
+              Money invested instead of lost keeps working for you. At a ~7% average annual return,
+              today&rsquo;s {formatUSD(savings.total)} could grow to:
+            </p>
+            <div className="grid grid-cols-3 gap-2">
+              {[10, 20, 30].map((yrs) => (
+                <div key={yrs} className="rounded-lg bg-white/5 px-3 py-3 text-center">
+                  <p className="text-base font-bold tabular-nums text-brand-200 sm:text-lg">
+                    {formatUSD(futureValue(savings.total, 0.07, yrs))}
+                  </p>
+                  <p className="text-xs text-slate-500">in {yrs} years</p>
+                </div>
+              ))}
+            </div>
+            <p className="text-[11px] leading-relaxed text-slate-600">
+              Illustration only — not a projection of real returns, and nothing here is guaranteed.
+              Assumes a fixed 7% annual return compounded yearly with no withdrawals; actual
+              investment returns vary and can be negative.
+            </p>
+          </Card>
+        </Reveal>
+      )}
 
       {/* Add a redirect */}
       <Reveal>

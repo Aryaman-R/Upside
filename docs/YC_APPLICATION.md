@@ -16,7 +16,8 @@ client-side with no server dependency.
 
 **Backend (today, optional).** Supabase (Postgres + Auth) provides optional
 accounts and multi-device sync — a JSONB state snapshot with last-write-wins
-reconciliation. It's a state mirror, not a ledger.
+reconciliation — plus an Edge Function that protects the Finnhub key used for
+live US stock/ETF quotes. It's a state mirror and data proxy, not a ledger.
 
 **Backend (planned).** The current app *simulates* the money model (funded
 balance, predictions, and routing a losing stake into a Roth IRA/savings). A
@@ -28,8 +29,8 @@ typed backend (Node/TypeScript or Go) with Postgres as we introduce real money
 movement.
 
 **Dev tooling.** Vite for build/HMR, ESLint 8 (react/react-hooks/react-refresh)
-for linting, Node's built-in test runner for reducer unit tests, and Playwright
-for browser-level verification. Deploys as a static bundle
+for linting, and Node's built-in runner for reducer, provider-parser, settlement,
+and server-rendered route smoke tests. Deploys as a static bundle
 (Vercel/Netlify/GitHub Pages).
 
 **AI coding tools.** We build with **Claude Code** (Anthropic's agentic CLI)

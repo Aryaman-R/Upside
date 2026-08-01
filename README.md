@@ -126,7 +126,7 @@ Other scripts:
 npm run build     # production build into dist/
 npm run preview   # preview the production build locally
 npm run lint      # run ESLint
-npm test          # run reducer unit tests (Node's built-in test runner)
+npm test          # run reducer, provider-parser, and route smoke tests
 ```
 
 For a full run guide (prerequisites, all scripts, a guided walkthrough,
@@ -165,9 +165,9 @@ src/
 ├── index.css                # Tailwind layers + shared component classes
 ├── context/
 │   ├── reducer.js           # ⭐ pure state logic + initial state + migration (unit-tested)
-│   ├── reducer.test.js      # reducer unit tests (npm test)
+│   ├── reducer.test.js      # reducer unit tests
 │   └── AppContext.jsx       # React glue: hydration, persistence, derived values
-├── data/                    # mock data modules (no real data anywhere)
+├── data/                    # static non-sports markets and simulated catalogues
 │   ├── markets.js           # prediction markets (+ deterministic price history)
 │   ├── accounts.js          # simulated funding + destination institution catalogue
 │   ├── tour.js              # guided-walkthrough step copy
@@ -178,6 +178,8 @@ src/
 │   └── resources.js         # real problem-gambling support resources
 ├── lib/
 │   ├── format.js            # pure formatting / odds / dollar-payout helpers
+│   ├── sports.js            # live sports adapters + normalized markets
+│   ├── stocks.js            # Finnhub quote client + validation
 │   └── storage.js           # optional localStorage wrapper
 ├── components/
 │   ├── ui/                  # reusable primitives (Button, Card, Modal, …)
@@ -186,8 +188,8 @@ src/
 │   ├── markets/             # MarketCard, BetModal (both-outcomes receipt)
 │   ├── tour/GuidedTour.jsx  # the in-app spotlight walkthrough
 │   └── urge/UrgeModal.jsx   # the 4-step intervention flow
-└── pages/                   # Dashboard, Markets, Portfolio, ConnectAccounts,
-                             # MoneyKept (Invested), Leaderboard, Insights, Social, Settings, Plus
+└── pages/                   # Dashboard, Markets/Sports, Portfolio, RothIra,
+                             # ConnectAccounts, Invested, Insights, Social, Settings, Plus
 ```
 
 For a deeper dive — data models, component breakdown, state flow, testing — see

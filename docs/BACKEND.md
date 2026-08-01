@@ -41,8 +41,9 @@ The demo already delivers the full harm-reduction product loop: a funded
 a mock **`/connect`** account-linking flow, a guided walkthrough, portfolio,
 leaderboard, the urge/redirect flow, onboarding, insights,
 **responsible-gambling limits/cool-off**, **social (friends/groups/challenges on
-play points)**, and a **unit-tested reducer**. Everything that can be honestly
-*simulated* against local state + mock data has been built.
+play points)**, and a **unit-tested reducer**. The money layer remains simulated,
+while sports schedules/results and stock quotes now come from read-only
+real-world data providers.
 
 What's left all shares one trait: **it needs a server because it spans devices,
 users, real time, or — most consequentially now — real money and the regulated
@@ -60,9 +61,10 @@ to Supabase). Nothing in the left column touches a real institution.
 | --- | --- | --- |
 | **Funding source** | `CONNECT_FUNDING` flips a `funding` object to `connected` with a fake institution + mask; a `/connect` page shows a mock "connecting…" flow with no login. | Real bank linking (e.g. Plaid) with OAuth to the institution, account/routing verification, and ownership checks. |
 | **Balance** | `FUND_BALANCE` / `WITHDRAW_BALANCE` just add/subtract a number; `balance` is a field in local state. | A custody/ledger system holding actual customer funds (an FBO account at a program bank), double-entry accounting, reconciliation. |
-| **Prediction settlement** | `PLACE_BET` debits `balance`; `RESOLVE_MARKET` credits wins and routes losses — outcomes are chosen locally against mock markets. | A real prediction-market/exchange backend: an events data feed, authoritative resolution, and settlement against a real order/position book. |
+| **Prediction settlement** | `PLACE_BET` debits `balance`; sports positions auto-settle from provider final scores, while static non-sports demo markets can still simulate outcomes locally. | A server-authoritative prediction/exchange ledger, licensed event feed, and idempotent settlement against a real order/position book. |
 | **Loss-routing → "Invested"** | On a loss, `RESOLVE_MARKET` computes stake − 5% fee, credits a `destinations[]` entry's `balance`, and appends a `savings` entry. | Actual transfers into a real brokerage/IRA (an ACATS/ACH rail through an RIA + custodian), tax-lot handling, contribution-limit checks. |
 | **Destination accounts** | `CONNECT_DESTINATION` / `SET_DEFAULT_DESTINATION` / `REMOVE_DESTINATION` manage a local `destinations[]` array (Roth IRA default). | Real brokerage/IRA account opening or linking, KYC on the account holder, and a custodian relationship. |
+| **Roth IRA portfolio** | Users buy/sell simulated fractional shares; Finnhub quotes update current value through a Supabase Edge Function. | A real brokerage custodian, order lifecycle, suitability/compliance, tax lots, contribution limits, and statements. |
 | **Platform fee** | `feesPaid` accumulates a local number (`LOSS_FEE_RATE = 0.05`). | Secure, auditable fee collection into a real revenue account with a paper trail. |
 | **Identity / sync** | Optional Supabase auth + an `app_state` JSONB snapshot (see §3). Signed-out = anonymous, fully local. | Same, hardened: server-authoritative writes so a client can't mint balance or forge an "Invested" entry. |
 

@@ -96,7 +96,8 @@ account; it's all simulated.
    and your streak show in the top bar on every screen.
 3. **Markets** → tap **Yes** or **No** on any real-event market → stake some
    **dollars** → confirm to open a prediction.
-4. **Portfolio** (`/portfolio`) → find your open prediction → **Simulate result**
+4. **Portfolio** (`/portfolio`) → sports settle from official final scores;
+   static non-sports demo markets retain **Simulate result**
    to settle it at its priced odds. **Win** → the profit lands in your balance.
    **Lose** → your stake, minus the **5% platform fee**, is routed to your
    default destination (the Roth IRA) and counted as **Invested**. Either way

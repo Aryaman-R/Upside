@@ -57,7 +57,7 @@ landed:
   secondary social/play currency: the leaderboard, head-to-head challenges, and
   the once-daily play allowance. The core prediction loop is now **dollars**.
 
-Verified: `npm test` (17 pass), `npm run lint`, `npm run build` all clean.
+Verified: `npm test` (30 pass), `npm run lint`, `npm run build`, and `npm audit` all clean.
 
 ### New/changed state & actions
 
@@ -120,7 +120,7 @@ sensible end:
   (`npm test`) cover bets, overdraw/limit/cool-off guards, market + challenge
   settlement, savings, streak transitions, daily allowance, friend dedupe, and
   migration. `AppContext` is now thin React glue. (The suite has since grown to
-  **17 tests** for the dollar model + new account/tour actions.)
+  **30 tests** for money flows, live providers, settlement, quotes, and route rendering.)
 - **Responsible-gambling controls.** Self-imposed **daily stake limit** and
   **"take a break" cool-off** (24h/3d/1wk), enforced in the reducer and surfaced
   across Settings, betting, and challenges (urge tools stay open during a break).
@@ -192,12 +192,12 @@ model (all simulated). `npm install && npm run dev` works out of the box;
 
 All feature areas are implemented and wired to shared state:
 
-- **Funded prediction markets** — 10 mock markets across 5 categories with
-  category filtering; Yes/No and multi-outcome; stake **dollars** from your
-  Upside balance via a bet modal with quick-stakes, live payout preview, and a
-  balance guard.
-- **Portfolio** — open positions grouped by market, "Simulate result" mock
-  resolution (probability-weighted); a **win** pays your balance, a **loss**
+- **Funded prediction markets** — live sports schedules/results plus static
+  non-sports demo markets, with category and sport filtering; stake simulated
+  **dollars** via a bet modal with payout preview and reducer-level guards.
+- **Portfolio** — sports positions settle automatically from official final
+  scores; static non-sports markets retain probability-weighted simulation. A
+  **win** pays your balance, a **loss**
   routes into your Roth IRA (minus the 5% fee) and shows up as Invested; settled
   history + KPI tiles.
 - **Connect Accounts (`/connect`)** — link a **funding source** (bank/debit),
@@ -234,8 +234,8 @@ Cross-cutting:
 ### Verified
 - `npm install` — clean (some upstream deprecation/audit warnings, none
   blocking).
-- `npm test` — **17 reducer unit tests pass** (Node's built-in runner, no deps),
-  covering the dollar model + new account/tour actions.
+- `npm test` — **30 tests pass** (Node's built-in runner), covering the reducer,
+  provider parsing, official settlement, quote validation, and route rendering.
 - `npm run build` — succeeds.
 - `npm run dev` — boots on :5173, serves HTTP 200.
 - `npm run lint` — passes with no errors.
@@ -270,19 +270,18 @@ These are intentional MVP boundaries or honest rough edges, not bugs:
    account runs a fake "connecting…" animation and stores a name + a masked
    number (`src/data/accounts.js`, `ConnectAccountModal`). This is a demo of a
    real-money product, not the product.
-2. **Reducer is unit-tested; no e2e yet.** `npm test` runs 17 reducer tests
-   (`src/context/reducer.test.js`). There's still no component/e2e coverage — a
-   Playwright smoke test of onboarding → connect → fund → predict → settle
-   (win + loss) → urge is the next testing increment (needs a browser, so it's
-   CI-oriented).
+2. **Core flows are automated; interactive e2e remains.** `npm test` covers the
+   reducer, live-data normalization, official settlement, quotes, and SSR route
+   smoke checks. A real-browser click-through and accessibility pass remains a
+   CI/release task.
 3. **Manual UI verification only.** Build, lint, and server-boot were verified
    programmatically; full click-through testing in a real browser was not
    automated. Recommend a manual pass or Playwright smoke tests.
 4. **No TypeScript.** Types are documented (JSDoc + IMPLEMENTATION.md) but not
    enforced. Migration would be a clean, contained improvement.
-5. **Markets still don't *auto*-resolve.** They are date-aware (predicting locks
-   after `closeDate`), but settlement is user-triggered ("Simulate result") to
-   keep the demo deterministic. A date-based auto-settle is still optional.
+5. **Static non-sports markets still simulate results.** Sports markets lock at
+   event start and auto-settle from provider finals; crypto/news/pop-culture/
+   science markets remain illustrative fixtures.
 6. **Sparklines/trends are synthetic.** Market price history is
    deterministically generated from the market id (no real feed) — cosmetic by
    design.

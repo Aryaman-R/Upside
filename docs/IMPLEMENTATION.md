@@ -65,7 +65,8 @@ the app is an honest demo of a funded product, not a live financial system.
 
 ### Why this shape
 
-- The brief calls for a frontend-only demo with mock data and local state. A
+- The app keeps all money simulated and local while consuming read-only sports
+  schedules/results and stock quotes. A
   single reducer + context is the least-surprising way to model "one user, a
   handful of related slices of state, lots of small actions."
 - Keeping **all** mutation in one reducer means every way the user can change
@@ -309,7 +310,7 @@ Computed in a `useMemo` inside the provider (not stored) and spread onto the
 - `openPositions`, `settledPositions`
 - `atStake` — **dollars** currently locked in open predictions (renamed from
   `pointsAtStake`)
-- `netWorth` — `balance + savings.total` (liquid + invested)
+- `netWorth` — liquid balance plus current destination value, including live IRA quotes
 - `defaultDest` — the default `Destination` object (via `defaultDestination`)
 - `fundingConnected` — `funding.connected`
 - `hasDestination` — at least one destination connected
@@ -317,15 +318,12 @@ Computed in a `useMemo` inside the provider (not stored) and spread onto the
 - `savingsProgress` — `savings.total / savings.goal`, clamped to 1
 - `winRate`, `canClaimDaily`, `cooloffActive`, `stakeRemaining`, `stakedToday`
 
-### Market resolution ("mock outcomes")
+### Market resolution
 
-Markets are resolved from the **Portfolio** page. "Simulate result" calls
-`simulateOutcome(market)`, which picks a winning outcome **weighted by each
-outcome's price** (its implied probability), then dispatches `RESOLVE_MARKET`.
-This stands in for a real event settling and produces realistic win/lose
-distributions. In the funded model this is where the "you can't really lose"
-mechanic becomes visible: a loss doesn't drain net worth, it invests it (minus
-the fee).
+Sports markets poll live provider data and dispatch `RESOLVE_MARKET` from an
+official final result. Saved open positions trigger an exact event lookup when
+the app returns later. Static non-sports demo markets retain the Portfolio
+page's probability-weighted "Simulate result" action.
 
 ---
 
@@ -445,9 +443,10 @@ the fee).
 
 ## 4a. Testing
 
-The pure reducer is unit-tested with **Node's built-in test runner** (no test
-framework dependency): `npm test` runs `src/context/reducer.test.js` (**17
-tests**) covering the money-affecting paths and responsible-gambling guards.
+The app is tested with **Node's built-in test runner** (no test framework
+dependency): `npm test` currently runs **30 tests** spanning the reducer,
+provider normalization, live-event settlement, quote validation, and
+server-rendered route smoke coverage.
 Coverage includes: `PLACE_BET` deducting **dollars** from `balance` (plus
 overdraw/non-positive/daily-limit/cool-off rejection); `RESOLVE_MARKET` paying
 winners `1/price` into the balance and routing a losing stake into savings
@@ -459,9 +458,9 @@ default destination **without** a fee; the funding/destination lifecycle
 (`COMPLETE_ONBOARDING` offering it once, then `START_TOUR` / `SET_TOUR_STEP` /
 `END_TOUR`); plus goal clamping, streak transitions, the daily allowance,
 challenge settlement, friend dedupe, `HYDRATE`, and `migrateState` backfill.
-Keeping the reducer pure (in `reducer.js`, free of React) is what makes this
-possible. Not yet covered: component/e2e tests (a Playwright smoke test is the
-next increment — see HANDOFF).
+Keeping the reducer and provider normalizers pure makes the money and settlement
+paths cheap to verify. Full interactive browser automation and accessibility
+auditing remain separate release checks.
 
 ---
 

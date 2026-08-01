@@ -42,12 +42,12 @@ function csvCell(v) {
 function exportableState(ctx) {
   const {
     __v, onboarded, user, settings, lastActive, lastAllowanceClaim,
-    points, balance, funding, destinations, defaultDestinationId, feesPaid,
+    points, balance, funding, destinations, defaultDestinationId, feesPaid, ira,
     positions, resolvedMarkets, savings, journal, stats, streak,
   } = ctx
   return {
     __v, onboarded, user, settings, lastActive, lastAllowanceClaim,
-    points, balance, funding, destinations, defaultDestinationId, feesPaid,
+    points, balance, funding, destinations, defaultDestinationId, feesPaid, ira,
     positions, resolvedMarkets, savings, journal, stats, streak,
   }
 }

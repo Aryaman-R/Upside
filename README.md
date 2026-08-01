@@ -74,7 +74,8 @@ the high-arousal reds and flashing wins of typical gambling UIs.
 | Feature | What it does |
 | --- | --- |
 | 🔗 **Connect Accounts** *(`/connect`)* | A simulated account-linking flow: connect a bank **funding source**, then a **Roth IRA / high-yield savings / other-retirement** destination for redirected losses. Pick a default destination, add funds, manage everything. **Nothing actually connects** — it's a mock. |
-| 🎯 **Funded prediction markets** | Browse markets across Sports, Crypto, News, Pop Culture, and Science. Stake **dollars** from your balance on an outcome. The bet slip shows both endings up front: win → profit to balance; lose → your stake invested in your Roth IRA. |
+| 🎯 **Funded prediction markets** | Browse markets across Sports, Crypto, News, Pop Culture, and Science. Sports schedules, scores, odds, and final results refresh from live data providers; final scores settle simulated positions automatically. |
+| 📈 **Simulated Roth IRA** *(`/roth-ira`)* | Pick any US stock or ETF ticker, buy fractional shares with simulated IRA cash, and track the portfolio using current Finnhub quotes. No brokerage order or real-money movement occurs. |
 | 🎟️ **Portfolio** | Track open predictions, simulate settlement, and see history. A win pays your balance; a loss invests into your destination account (never shown as money simply gone). |
 | 💚 **Invested** *(`/money-kept`)* | The reframed "Money Kept": a running total of dollars invested from losses **and** redirected urges, a per-destination breakdown, a goal + progress bar, and a full history log. |
 | 🫧 **Take a pause** | A persistent, always-available button opens a 4-step urge intervention: name the feeling → enforced cooldown → reflection journaling → redirect an impulse into savings → mood check + real support resources. Never locks, even during a break. |
@@ -87,8 +88,9 @@ the high-arousal reds and flashing wins of typical gambling UIs.
 | ⚙️ **Settings & data controls** | Manage connected accounts + default destination, edit profile, set limits, **export your data** (JSON/CSV), and **reset progress** — everything stays on your device. |
 | ✨ **Upside Plus** *(teaser)* | A non-functional preview of an optional supporter tier. No payments, and safety features are never paywalled — see [`docs/MONETIZATION.md`](docs/MONETIZATION.md). |
 
-Markets are **date-aware**: they show a "closing soon" treatment and stop
-accepting predictions once past their close date.
+Markets are **date-aware**: they stop accepting predictions at event start.
+Sports schedules and scores poll every minute and official final results settle
+matching simulated positions automatically.
 
 ---
 
@@ -199,7 +201,7 @@ For the guided-walkthrough design, see [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.
 
 ## 🔒 What's real vs. simulated
 
-**Simulated (mock — nothing leaves the browser):**
+**Simulated (nothing of value leaves the app):**
 
 - **Every account connection.** Linking a bank, Roth IRA, HYSA, or 401(k) runs a
   fake "connecting…" flow. No credentials are requested, no institution is
@@ -207,11 +209,14 @@ For the guided-walkthrough design, see [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.
 - **All money.** Your balance, deposits, winnings, the routed losses, and the
   destination-account balances are numbers in local state. **No real funds are
   ever held, moved, or invested.**
-- **Prediction settlement.** "Simulate result" resolves a market with a
-  probability-weighted mock outcome — a stand-in for a real event settling.
+- **All trades and positions.** Sports positions settle from real final scores,
+  and Roth IRA holdings are valued with real quotes, but every dollar, share,
+  payout, contribution, and brokerage order remains simulated.
 
 **Real:**
 
+- Sports schedules, live scores, and final results come from ESPN and
+  TheSportsDB. US stock and ETF quotes come from Finnhub when configured.
 - The **harm-reduction tools** are real and usable: the pause flow, the
   self-imposed limits and breaks, and the linked **support resources**
   (1-800-GAMBLER, 988, Gamblers Anonymous) are genuine.

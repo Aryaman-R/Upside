@@ -25,6 +25,7 @@ const NAV_SECTIONS = [
     label: 'Money',
     items: [
       { to: '/money-kept', label: 'Invested', icon: 'savings' },
+      { to: '/roth-ira', label: 'Roth IRA', icon: 'trendingUp' },
       { to: '/connect', label: 'Accounts', icon: 'building' },
       { to: '/insights', label: 'Insights', icon: 'insights' },
     ],
@@ -48,6 +49,7 @@ const MOBILE_RIGHT = [{ to: '/money-kept', label: 'Invested', icon: 'savings' }]
 const MOBILE_MORE = [
   { to: '/portfolio', label: 'Portfolio', icon: 'portfolio' },
   { to: '/connect', label: 'Accounts', icon: 'building' },
+  { to: '/roth-ira', label: 'Roth IRA', icon: 'trendingUp' },
   { to: '/insights', label: 'Insights', icon: 'insights' },
   { to: '/social', label: 'Friends', icon: 'social' },
   { to: '/leaderboard', label: 'Leaderboard', icon: 'leaderboard' },

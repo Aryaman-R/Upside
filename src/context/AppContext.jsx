@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useS
 import { loadState, saveState } from '../lib/storage.js'
 import { getMarketById as getStaticMarketById } from '../data/markets.js'
 import { fetchSportsMarkets } from '../lib/sports.js'
+import { fetchStockQuotes } from '../lib/stocks.js'
 import { dayKey } from '../lib/format.js'
 import { useAuth } from './AuthContext.jsx'
 import { pullState, pushState } from '../lib/cloudSync.js'
@@ -45,6 +46,10 @@ export function AppProvider({ children }) {
   const [sportsStatus, setSportsStatus] = useState('loading')
   const [sportsError, setSportsError] = useState(null)
   const [sportsRefresh, setSportsRefresh] = useState(0)
+  const [stockQuotes, setStockQuotes] = useState({})
+  const [stockStatus, setStockStatus] = useState('idle')
+  const [stockError, setStockError] = useState(null)
+  const [stockRefresh, setStockRefresh] = useState(0)
 
   // Persist on every change (optional convenience — see lib/storage.js).
   useEffect(() => {
@@ -101,6 +106,39 @@ export function AppProvider({ children }) {
       })
     }
   }, [sportsMarkets, state.positions])
+
+  const heldSymbols = state.ira.holdings.map(({ symbol }) => symbol).sort().join(',')
+  useEffect(() => {
+    if (!heldSymbols) {
+      setStockQuotes({})
+      setStockStatus('idle')
+      setStockError(null)
+      return undefined
+    }
+    const controller = new AbortController()
+    let active = true
+    async function refresh() {
+      setStockStatus((status) => status === 'live' ? 'refreshing' : 'loading')
+      try {
+        const quotes = await fetchStockQuotes(heldSymbols.split(','), controller.signal)
+        if (!active) return
+        setStockQuotes(quotes)
+        setStockStatus('live')
+        setStockError(null)
+      } catch (error) {
+        if (!active || error.name === 'AbortError') return
+        setStockStatus('error')
+        setStockError(error.message)
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 30_000)
+    return () => {
+      active = false
+      controller.abort()
+      clearInterval(timer)
+    }
+  }, [heldSymbols, stockRefresh])
 
   // --- Cloud sync (optional, offline-first) --------------------------------
   // 'local' (signed out / not configured) | 'syncing' | 'synced' | 'error'.
@@ -181,8 +219,12 @@ export function AppProvider({ children }) {
     const hasDestination = state.destinations.length > 0
     // The user has finished linking accounts once they can both fund and route.
     const accountsConnected = fundingConnected && hasDestination
-    // Everything the user is worth on Upside: liquid balance + invested savings.
-    const netWorth = round2(state.balance + state.savings.total)
+    const iraMarketValue = round2(state.ira.cash + state.ira.holdings.reduce((sum, holding) =>
+      sum + holding.shares * (stockQuotes[holding.symbol]?.price || holding.averageCost), 0))
+    const iraGain = round2(iraMarketValue - state.ira.contributions)
+    const investedCurrentValue = round2(state.savings.total - state.ira.contributions + iraMarketValue)
+    // Everything the user is worth on Upside, including current IRA prices.
+    const netWorth = round2(state.balance + investedCurrentValue)
 
     return {
       openPositions,
@@ -196,11 +238,14 @@ export function AppProvider({ children }) {
       hasDestination,
       accountsConnected,
       netWorth,
+      iraMarketValue,
+      iraGain,
+      investedCurrentValue,
       cooloffActive: inCooloff(state),
       stakeRemaining: stakeRemainingToday(state),
       stakedToday: stakedToday(state),
     }
-  }, [state])
+  }, [state, stockQuotes])
 
   // Helper to check whether a market is resolved (so the UI can disable it).
   const isMarketResolved = (marketId) => Boolean(state.resolvedMarkets[marketId])
@@ -218,12 +263,16 @@ export function AppProvider({ children }) {
       sportsStatus,
       sportsError,
       refreshSports: () => setSportsRefresh((value) => value + 1),
+      stockQuotes,
+      stockStatus,
+      stockError,
+      refreshStocks: () => setStockRefresh((value) => value + 1),
       syncStatus,
       cloudConfigured: configured,
       cloudUser: user,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, derived, syncStatus, configured, user, sportsMarkets, sportsStatus, sportsError],
+    [state, derived, syncStatus, configured, user, sportsMarkets, sportsStatus, sportsError, stockQuotes, stockStatus, stockError],
   )
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>

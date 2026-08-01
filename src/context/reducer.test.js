@@ -120,12 +120,35 @@ test('RESOLVE_MARKET routes a lost stake into savings minus the fee', () => {
 test('ADD_SAVINGS invests into the default destination and logs an entry', () => {
   const s0 = createInitialState()
   const destBefore = s0.destinations[0].balance
+  const iraCashBefore = s0.ira.cash
   const s1 = reducer(s0, { type: 'ADD_SAVINGS', payload: { amount: 40, note: 'skipped' } })
   assert.equal(s1.savings.total, s0.savings.total + 40)
   assert.equal(s1.savings.entries.length, s0.savings.entries.length + 1)
   assert.equal(s1.savings.entries[0].kind, 'redirect')
   assert.equal(s1.destinations[0].balance, destBefore + 40) // no fee on a manual redirect
+  assert.equal(s1.ira.cash, iraCashBefore + 40)
   assert.equal(reducer(s0, { type: 'ADD_SAVINGS', payload: { amount: 0 } }), s0)
+})
+
+test('Roth IRA buys and sells fractional shares at supplied live prices', () => {
+  const s0 = createInitialState()
+  const bought = reducer(s0, { type: 'BUY_IRA_ASSET', payload: { symbol: 'vti', amount: 100, price: 250 } })
+  assert.equal(bought.ira.cash, 40)
+  assert.deepEqual(bought.ira.holdings[0], {
+    symbol: 'VTI', shares: 0.4, costBasis: 100, averageCost: 250,
+  })
+
+  const sold = reducer(bought, { type: 'SELL_IRA_ASSET', payload: { symbol: 'VTI', price: 275 } })
+  assert.equal(sold.ira.cash, 150)
+  assert.equal(sold.ira.holdings.length, 0)
+  assert.equal(sold.ira.contributions, 140)
+})
+
+test('Roth IRA refuses invalid tickers, prices, and cash overdrafts', () => {
+  const s0 = createInitialState()
+  assert.equal(reducer(s0, { type: 'BUY_IRA_ASSET', payload: { symbol: 'BAD TICKER', amount: 10, price: 1 } }), s0)
+  assert.equal(reducer(s0, { type: 'BUY_IRA_ASSET', payload: { symbol: 'VTI', amount: 141, price: 250 } }), s0)
+  assert.equal(reducer(s0, { type: 'BUY_IRA_ASSET', payload: { symbol: 'VTI', amount: 10, price: 0 } }), s0)
 })
 
 test('funding + destinations: connect, fund, set default, remove', () => {

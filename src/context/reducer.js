@@ -26,7 +26,7 @@ const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100
 
 // Schema version for the persisted state. Bump when the shape changes; the
 // migrator (migrateState) backfills missing keys so older blobs still load.
-export const SCHEMA_VERSION = 4
+export const SCHEMA_VERSION = 5
 
 // A lightly pre-populated state so a brand-new user sees a living dashboard
 // instead of empty screens. All values are illustrative play data.
@@ -85,6 +85,13 @@ export function createInitialState() {
     ],
     // Which destination a lost stake (or a manual redirect) is routed into.
     defaultDestinationId: 'dest-roth',
+    // Simulated brokerage ledger for Roth IRA cash and fractional shares.
+    // Prices are fetched live but never persisted as if they were authoritative.
+    ira: {
+      cash: 140,
+      contributions: 140,
+      holdings: [],
+    },
     // Lifetime platform fees taken from losses (shown transparently in the app).
     feesPaid: 7.37,
 
@@ -223,6 +230,15 @@ function creditDestination(destinations, destId, amount) {
   return destinations.map((d) => (d.id === destId ? { ...d, balance: round2(d.balance + amount) } : d))
 }
 
+function creditIra(ira, destination, amount) {
+  if (destination?.kind !== 'roth_ira' || amount <= 0) return ira
+  return {
+    ...ira,
+    cash: round2(ira.cash + amount),
+    contributions: round2(ira.contributions + amount),
+  }
+}
+
 export function reducer(state, action) {
   switch (action.type) {
     // --- Funded predictions -------------------------------------------------
@@ -273,7 +289,8 @@ export function reducer(state, action) {
     case 'RESOLVE_MARKET': {
       const { marketId, winningOutcomeId } = action.payload
       if (!state.positions.some((pos) => pos.marketId === marketId && pos.status === 'open')) return state
-      const destId = state.defaultDestinationId
+      const destination = defaultDestination(state)
+      const destId = destination?.id || null
       let balanceDelta = 0
       let investedDelta = 0
       let feeDelta = 0
@@ -314,6 +331,7 @@ export function reducer(state, action) {
         positions,
         balance: round2(state.balance + balanceDelta),
         destinations: creditDestination(state.destinations, destId, investedDelta),
+        ira: creditIra(state.ira, destination, investedDelta),
         feesPaid: round2((state.feesPaid || 0) + feeDelta),
         savings: {
           ...state.savings,
@@ -393,6 +411,43 @@ export function reducer(state, action) {
       const defaultDestinationId =
         state.defaultDestinationId === id ? destinations[0]?.id || null : state.defaultDestinationId
       return { ...state, destinations, defaultDestinationId }
+    }
+
+    case 'BUY_IRA_ASSET': {
+      const symbol = String(action.payload.symbol || '').trim().toUpperCase()
+      const amount = round2(action.payload.amount)
+      const price = Number(action.payload.price)
+      if (!/^[A-Z][A-Z0-9.-]{0,9}$/.test(symbol)) return state
+      if (!(amount > 0 && amount <= state.ira.cash && price > 0)) return state
+      const existing = state.ira.holdings.find((holding) => holding.symbol === symbol)
+      const shares = Math.round((amount / price + (existing?.shares || 0)) * 1e8) / 1e8
+      const costBasis = round2((existing?.costBasis || 0) + amount)
+      const holding = { symbol, shares, costBasis, averageCost: costBasis / shares }
+      return {
+        ...state,
+        ira: {
+          ...state.ira,
+          cash: round2(state.ira.cash - amount),
+          holdings: existing
+            ? state.ira.holdings.map((item) => item.symbol === symbol ? holding : item)
+            : [...state.ira.holdings, holding],
+        },
+      }
+    }
+
+    case 'SELL_IRA_ASSET': {
+      const symbol = String(action.payload.symbol || '').trim().toUpperCase()
+      const price = Number(action.payload.price)
+      const holding = state.ira.holdings.find((item) => item.symbol === symbol)
+      if (!holding || !(price > 0)) return state
+      return {
+        ...state,
+        ira: {
+          ...state.ira,
+          cash: round2(state.ira.cash + holding.shares * price),
+          holdings: state.ira.holdings.filter((item) => item.symbol !== symbol),
+        },
+      }
     }
 
     // --- Onboarding & profile ----------------------------------------------
@@ -582,7 +637,8 @@ export function reducer(state, action) {
       const { note } = action.payload
       const amount = round2(action.payload.amount)
       if (amount <= 0) return state
-      const destId = state.defaultDestinationId
+      const destination = defaultDestination(state)
+      const destId = destination?.id || null
       const entry = {
         id: makeId('sav'),
         amount,
@@ -594,6 +650,7 @@ export function reducer(state, action) {
       return {
         ...state,
         destinations: creditDestination(state.destinations, destId, amount),
+        ira: creditIra(state.ira, destination, amount),
         savings: {
           ...state.savings,
           total: round2(state.savings.total + amount),
@@ -643,6 +700,9 @@ export function reducer(state, action) {
 // are merged shallowly against the current defaults.
 export function migrateState(loaded) {
   const base = createInitialState()
+  const legacyRothBalance = (loaded.destinations || base.destinations)
+    .filter((destination) => destination.kind === 'roth_ira')
+    .reduce((sum, destination) => sum + (Number(destination.balance) || 0), 0)
   return {
     ...base,
     ...loaded,
@@ -653,6 +713,9 @@ export function migrateState(loaded) {
     social: { ...base.social, ...loaded.social },
     funding: { ...base.funding, ...loaded.funding },
     tour: { ...base.tour, ...loaded.tour },
+    ira: loaded.ira
+      ? { ...base.ira, ...loaded.ira, holdings: loaded.ira.holdings || [] }
+      : { ...base.ira, cash: legacyRothBalance, contributions: legacyRothBalance },
     destinations: loaded.destinations || base.destinations,
     defaultDestinationId:
       loaded.defaultDestinationId !== undefined ? loaded.defaultDestinationId : base.defaultDestinationId,

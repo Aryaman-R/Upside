@@ -36,14 +36,27 @@ supabase db push
 This creates `public.app_state` (a per-user JSONB snapshot) with RLS policies
 that isolate every row to its owner (`auth.uid()`).
 
-## 4. Auth settings
+## 4. Enable real stock quotes
+
+Create a Finnhub API key, keep it server-side, and deploy the included quote proxy:
+
+```bash
+supabase secrets set FINNHUB_API_KEY=your-finnhub-key
+supabase functions deploy market-data
+```
+
+For local development without Supabase, `VITE_FINNHUB_API_KEY` is supported as
+a convenience, but it is embedded in the browser bundle and must not be used
+for a public production deployment.
+
+## 5. Auth settings
 
 The app uses **email + password** auth. In **Authentication → Providers**,
 ensure *Email* is enabled. For frictionless local testing you may turn **off**
 "Confirm email" (Authentication → Providers → Email); leave it **on** for
 anything real.
 
-## 5. Run
+## 6. Run
 
 ```bash
 npm run dev

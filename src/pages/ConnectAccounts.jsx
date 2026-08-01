@@ -166,11 +166,14 @@ export default function ConnectAccounts() {
                         {isDefault && <Badge tone="brand">Default</Badge>}
                       </p>
                       <p className="text-xs text-slate-500">
-                        {formatUSD(d.balance)} invested here so far
+                        {formatUSD(d.balance)} contributed here so far
                       </p>
                     </div>
                   </div>
                   <div className="flex gap-2">
+                    {d.kind === 'roth_ira' && (
+                      <Link to="/roth-ira"><Button size="sm" variant="outline">Choose investments</Button></Link>
+                    )}
                     {!isDefault && (
                       <Button
                         size="sm"

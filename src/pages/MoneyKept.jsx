@@ -181,7 +181,10 @@ export default function MoneyKept() {
                       <p className="text-xs text-slate-500">{d.institution} ••{d.mask}</p>
                     </div>
                   </div>
-                  <p className="text-sm font-bold tabular-nums text-brand-200">{formatUSD(d.balance)}</p>
+                  <div className="text-right">
+                    <p className="text-sm font-bold tabular-nums text-brand-200">{formatUSD(d.balance)}</p>
+                    {d.kind === 'roth_ira' && <Link to="/roth-ira" className="text-xs text-brand-300 hover:underline">Invest cash →</Link>}
+                  </div>
                 </div>
               ))}
             </div>

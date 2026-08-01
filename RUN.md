@@ -136,13 +136,18 @@ account; it's all simulated.
 
 ---
 
-## Deploying (optional)
+## Deploying
 
 Upside is a static site — the `dist/` folder from `npm run build` can be hosted
-anywhere that serves static files (Netlify, Vercel, GitHub Pages, Cloudflare
-Pages, S3, etc.).
+anywhere that serves static files. **Vercel is recommended** (zero config,
+auto-detects Vite, redeploys on push); Netlify and Cloudflare Pages work equally
+well. No environment variables are needed — the app runs fully local on seed data.
 
-Because it uses client-side routing, configure the host to **rewrite all routes
-to `index.html`** (SPA fallback) so deep links like `/portfolio`, `/connect`, and
-`/money-kept` work on refresh. On Netlify, for example, add a `_redirects` file
-with `/* /index.html 200`.
+Because it uses client-side routing, the host must **rewrite all routes to
+`index.html`** (SPA fallback) so deep links like `/portfolio`, `/connect`, and
+`/money-kept` work on refresh. This repo already ships that config:
+[`vercel.json`](vercel.json) for Vercel and [`public/_redirects`](public/_redirects)
+for Netlify/Cloudflare Pages.
+
+Full step-by-step for each host (and the YC/reviewer demo tips) is in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).

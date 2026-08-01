@@ -152,6 +152,15 @@ screen looks alive on first run. To wipe back to a fresh state, use **Settings â
 Reset progress**, or clear the `upside.state.v2` key in your browser's
 localStorage (`localStorage.clear()` in devtools also works).
 
+### Deploying
+
+Upside builds to a static site and needs no environment variables to run (it uses
+seed data). **Vercel is recommended** â€” import the repo, accept the auto-detected
+Vite settings, deploy. Netlify and Cloudflare Pages work too. The SPA-routing
+config is committed ([`vercel.json`](vercel.json) and
+[`public/_redirects`](public/_redirects)), so deep links and `?tour=1` work on any
+of them. Full guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
+
 ---
 
 ## Project structure
@@ -194,6 +203,7 @@ steps, see [`HANDOFF.md`](HANDOFF.md). For how Upside could sustain itself, see
 [`docs/MONETIZATION.md`](docs/MONETIZATION.md). For what building the *real*
 (non-simulated) money movement would take, see [`docs/BACKEND.md`](docs/BACKEND.md).
 For the guided-walkthrough design, see [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md).
+For hosting the demo, see [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 

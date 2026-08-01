@@ -1,6 +1,3 @@
-const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports'
-const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json'
-
 export const SPORTS_SOURCES = [
   { sport: 'American Football', league: 'NFL', provider: 'espn', path: 'football/nfl', draw: true, drawPrice: 0.02 },
   { sport: 'Basketball', league: 'NBA', provider: 'espn', path: 'basketball/nba' },
@@ -251,8 +248,8 @@ export async function fetchSportsMarkets(openPositions = [], signal) {
   const end = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000)
   const requests = SPORTS_SOURCES.map((source) => {
     const url = source.provider === 'espn'
-      ? `${ESPN_BASE}/${source.path}/scoreboard?dates=${dateKey(start)}-${dateKey(end)}&limit=100`
-      : `${SPORTS_DB_BASE}/${import.meta.env.VITE_THESPORTSDB_KEY || '123'}/eventsnextleague.php?id=${source.leagueId}`
+      ? `/api/sports/espn?path=${encodeURIComponent(source.path)}&dates=${dateKey(start)}-${dateKey(end)}`
+      : `/api/sports/sportsdb?operation=eventsnextleague&id=${encodeURIComponent(source.leagueId)}`
     return getJson(url, signal).then((data) => ({ data, source, pinnedMarketId: null }))
   })
 
@@ -262,8 +259,8 @@ export async function fetchSportsMarkets(openPositions = [], signal) {
       provider === position.provider && (path ? path === position.providerPath : sport === position.sport))
     if (!source) continue
     const url = source.provider === 'espn'
-      ? `${ESPN_BASE}/${source.path}/scoreboard?dates=${dateKey(position.eventDate)}&limit=100`
-      : `${SPORTS_DB_BASE}/${import.meta.env.VITE_THESPORTSDB_KEY || '123'}/lookupevent.php?id=${position.sourceEventId}`
+      ? `/api/sports/espn?path=${encodeURIComponent(source.path)}&dates=${dateKey(position.eventDate)}`
+      : `/api/sports/sportsdb?operation=lookupevent&id=${encodeURIComponent(position.sourceEventId)}`
     requests.push(getJson(url, signal).then((data) => ({ data, source, pinnedMarketId: position.marketId })))
   }
 

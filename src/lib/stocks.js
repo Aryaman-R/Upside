@@ -25,22 +25,9 @@ export async function fetchStockQuotes(requestedSymbols, signal) {
   if (symbols.length === 0) return {}
   if (symbols.length > 10) throw new Error('Track up to 10 assets at a time')
 
-  if (isSupabaseConfigured) {
-    const { data, error } = await supabase.functions.invoke('market-data', { body: { symbols } })
-    if (error) throw error
-    return Object.fromEntries((data.quotes || []).map((quote) => [quote.symbol, quote]))
-  }
-
-  const apiKey = import.meta.env.VITE_FINNHUB_API_KEY
-  if (!apiKey) throw new Error('Add Supabase market-data or VITE_FINNHUB_API_KEY to load real quotes')
-  const results = await Promise.all(symbols.map(async (symbol) => {
-    const response = await fetch(`https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(symbol)}`, {
-      headers: { 'X-Finnhub-Token': apiKey },
-      signal,
-    })
-    if (!response.ok) throw new Error(`Quote service returned ${response.status}`)
-    return normalizeFinnhubQuote(symbol, await response.json())
-  }))
+  const response = await fetch(`/api/quotes?symbols=${symbols.map(encodeURIComponent).join(',')}`, { signal })
+  if (!response.ok) throw new Error((await response.json().catch(() => null))?.error || `Quote service returned ${response.status}`)
+  const { quotes = [] } = await response.json()
+  const results = quotes.map(({ symbol, data }) => normalizeFinnhubQuote(symbol, data))
   return Object.fromEntries(results.filter(Boolean).map((quote) => [quote.symbol, quote]))
 }
-import { supabase, isSupabaseConfigured } from './supabase.js'

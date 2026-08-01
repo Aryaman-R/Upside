@@ -9,7 +9,7 @@ test('production routes render under the configured React and router versions', 
   globalThis.window = {
     localStorage: { getItem: () => null, setItem: () => {}, removeItem: () => {} },
   }
-  const server = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+  const server = await createServer({ mode: 'test', server: { middlewareMode: true, hmr: false }, appType: 'custom' })
   try {
     const { default: App } = await server.ssrLoadModule('/src/App.jsx')
     const { AppProvider } = await server.ssrLoadModule('/src/context/AppContext.jsx')

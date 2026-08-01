@@ -444,7 +444,7 @@ page's probability-weighted "Simulate result" action.
 ## 4a. Testing
 
 The app is tested with **Node's built-in test runner** (no test framework
-dependency): `npm test` currently runs **30 tests** spanning the reducer,
+dependency): `npm test` currently runs **33 tests** spanning the reducer,
 provider normalization, live-event settlement, quote validation, and
 server-rendered route smoke coverage.
 Coverage includes: `PLACE_BET` deducting **dollars** from `balance` (plus

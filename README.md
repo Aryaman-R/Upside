@@ -2,7 +2,7 @@
 
 **Win it, or invest it. Never just lose it.**
 
-Upside is a frontend-only demo web app for **gambling harm reduction** built
+Upside is a full-stack demo web app for **gambling harm reduction** built
 around one idea: make it so a bet can't really hurt you. You predict on real
 events with a **funded balance** — and if a prediction loses, your stake doesn't
 vanish into the house's pocket. It's routed into **your own Roth IRA** (or a
@@ -99,6 +99,8 @@ matching simulated positions automatically.
 - **React 19** + **Vite 8** (fast dev server, instant HMR, simple build)
 - **Tailwind CSS 3** for styling
 - **React Router 8** for client-side routing
+- **Cloudflare Worker** same-origin proxy for ESPN, TheSportsDB, and Finnhub;
+  provider credentials remain server-side.
 - **All state in local React state** (`useReducer` + Context). `localStorage`
   persists progress between visits; an **optional** Supabase integration adds
   accounts + multi-device sync. The money model is simulated entirely
@@ -114,6 +116,9 @@ Prerequisites: **Node 22.22+** and npm.
 ```bash
 # 1. Install dependencies
 npm install
+
+# Add FINNHUB_API_KEY and THESPORTSDB_API_KEY to a gitignored .env.local
+# when running the live-data proxy locally.
 
 # 2. Start the dev server
 npm run dev
@@ -218,7 +223,8 @@ For the guided-walkthrough design, see [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.
 **Real:**
 
 - Sports schedules, live scores, and final results come from ESPN and
-  TheSportsDB. US stock and ETF quotes come from Finnhub when configured.
+  TheSportsDB. US stock and ETF quotes come from Finnhub. Both credentials are
+  injected only into the server-side proxy and never shipped to the browser.
 - The **harm-reduction tools** are real and usable: the pause flow, the
   self-imposed limits and breaks, and the linked **support resources**
   (1-800-GAMBLER, 988, Gamblers Anonymous) are genuine.

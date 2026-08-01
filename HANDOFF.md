@@ -112,7 +112,7 @@ tables; validate balance/position/destination/challenge writes server-side). See
 
 ## Wave 4 — quality, responsible-gambling depth, backend boundary 🧰
 
-This wave hardened the app and pushed the **frontend-only** roadmap to its
+This wave hardened the app and pushed the **local-first** roadmap to its
 sensible end:
 
 - **Pure, tested reducer.** All state logic extracted to
@@ -120,7 +120,7 @@ sensible end:
   (`npm test`) cover bets, overdraw/limit/cool-off guards, market + challenge
   settlement, savings, streak transitions, daily allowance, friend dedupe, and
   migration. `AppContext` is now thin React glue. (The suite has since grown to
-  **30 tests** for money flows, live providers, settlement, quotes, and route rendering.)
+  **33 tests** for money flows, live providers, settlement, server-side credential isolation, quotes, and route rendering.)
 - **Responsible-gambling controls.** Self-imposed **daily stake limit** and
   **"take a break" cool-off** (24h/3d/1wk), enforced in the reducer and surfaced
   across Settings, betting, and challenges (urge tools stay open during a break).
@@ -234,7 +234,7 @@ Cross-cutting:
 ### Verified
 - `npm install` — clean (some upstream deprecation/audit warnings, none
   blocking).
-- `npm test` — **30 tests pass** (Node's built-in runner), covering the reducer,
+- `npm test` — **33 tests pass** (Node's built-in runner), covering the reducer,
   provider parsing, official settlement, quote validation, and route rendering.
 - `npm run build` — succeeds.
 - `npm run dev` — boots on :5173, serves HTTP 200.

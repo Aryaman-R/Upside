@@ -15,9 +15,11 @@ Everything you need to get Upside running locally. For what the app *is*, see
 - **Node.js 22.22 or newer** — check with `node -v`
 - **npm** (ships with Node) — check with `npm -v`
 
-No backend, database, API keys, or environment variables are required. Upside is
-100% client-side, and because it's a demo there is nothing to fund and no
-institution to connect to for real.
+No database is required. The interface and all money flows remain simulated and
+local, while the same-origin Worker needs `FINNHUB_API_KEY` and
+`THESPORTSDB_API_KEY` server-side to load real market data. Production values
+belong in the host's secret manager; use a gitignored `.env.local` for local
+development.
 
 > Don't have Node? Install it from <https://nodejs.org> (LTS), or via a version
 > manager like [`nvm`](https://github.com/nvm-sh/nvm): `nvm install 20 && nvm use 20`.

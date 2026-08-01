@@ -17,6 +17,7 @@ const NAV_SECTIONS = [
     items: [
       { to: '/', label: 'Dashboard', icon: 'dashboard', end: true },
       { to: '/markets', label: 'Markets', icon: 'markets' },
+      { to: '/sports', label: 'Sports', icon: 'trophy' },
       { to: '/portfolio', label: 'Portfolio', icon: 'portfolio' },
     ],
   },
@@ -41,6 +42,7 @@ const NAV_SECTIONS = [
 const MOBILE_LEFT = [
   { to: '/', label: 'Home', icon: 'dashboard', end: true },
   { to: '/markets', label: 'Markets', icon: 'markets' },
+  { to: '/sports', label: 'Sports', icon: 'trophy' },
 ]
 const MOBILE_RIGHT = [{ to: '/money-kept', label: 'Invested', icon: 'savings' }]
 const MOBILE_MORE = [
@@ -239,7 +241,7 @@ export default function Layout({ children }) {
           </>
         )}
 
-        <div className="mx-auto grid max-w-lg grid-cols-4 items-end">
+        <div className="mx-auto grid max-w-lg grid-cols-5 items-end">
           {MOBILE_LEFT.map((item) => (
             <MobileTab key={item.to} item={item} onNavigate={() => setMoreOpen(false)} />
           ))}

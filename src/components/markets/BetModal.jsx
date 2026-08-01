@@ -69,6 +69,13 @@ export default function BetModal({ open, onClose, market, outcome }) {
         question: market.question,
         stake: numericStake,
         price: outcome.price,
+        closeDate: market.closeDate,
+        provider: market.provider,
+        providerPath: market.providerPath,
+        sourceEventId: market.sourceEventId,
+        eventDate: market.eventDate,
+        sport: market.sport,
+        league: market.league,
       },
     })
     setPlaced(true)

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { loadState, saveState } from '../lib/storage.js'
-import { getMarketById } from '../data/markets.js'
+import { getMarketById as getStaticMarketById } from '../data/markets.js'
+import { fetchSportsMarkets } from '../lib/sports.js'
 import { dayKey } from '../lib/format.js'
 import { useAuth } from './AuthContext.jsx'
 import { pullState, pushState } from '../lib/cloudSync.js'
@@ -40,6 +41,10 @@ export function AppProvider({ children }) {
     const loaded = loadState()
     return loaded ? migrateState(loaded) : createInitialState()
   })
+  const [sportsMarkets, setSportsMarkets] = useState([])
+  const [sportsStatus, setSportsStatus] = useState('loading')
+  const [sportsError, setSportsError] = useState(null)
+  const [sportsRefresh, setSportsRefresh] = useState(0)
 
   // Persist on every change (optional convenience — see lib/storage.js).
   useEffect(() => {
@@ -50,6 +55,52 @@ export function AppProvider({ children }) {
   useEffect(() => {
     dispatch({ type: 'CHECK_IN' })
   }, [])
+
+  // Real schedules and scores stay ephemeral; only the user's simulated
+  // positions are persisted. Final provider results settle matching positions.
+  useEffect(() => {
+    const controller = new AbortController()
+    let active = true
+    async function refresh() {
+      if (sportsMarkets.length === 0) setSportsStatus('loading')
+      try {
+        const markets = await fetchSportsMarkets(
+          state.positions.filter((position) => position.status === 'open' && position.provider),
+          controller.signal,
+        )
+        if (!active) return
+        setSportsMarkets(markets)
+        setSportsStatus('live')
+        setSportsError(null)
+      } catch (error) {
+        if (!active || error.name === 'AbortError') return
+        setSportsStatus('error')
+        setSportsError(error.message)
+      }
+    }
+    refresh()
+    const timer = setInterval(refresh, 60_000)
+    const onVisibility = () => document.visibilityState === 'visible' && refresh()
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      active = false
+      controller.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.positions, sportsRefresh])
+
+  useEffect(() => {
+    for (const market of sportsMarkets) {
+      if (!market.winnerOutcomeId) continue
+      if (!state.positions.some((position) => position.marketId === market.id && position.status === 'open')) continue
+      dispatch({
+        type: 'RESOLVE_MARKET',
+        payload: { marketId: market.id, winningOutcomeId: market.winnerOutcomeId },
+      })
+    }
+  }, [sportsMarkets, state.positions])
 
   // --- Cloud sync (optional, offline-first) --------------------------------
   // 'local' (signed out / not configured) | 'syncing' | 'synced' | 'error'.
@@ -153,6 +204,8 @@ export function AppProvider({ children }) {
 
   // Helper to check whether a market is resolved (so the UI can disable it).
   const isMarketResolved = (marketId) => Boolean(state.resolvedMarkets[marketId])
+  const getMarketById = (marketId) =>
+    sportsMarkets.find((market) => market.id === marketId) || getStaticMarketById(marketId)
 
   const value = useMemo(
     () => ({
@@ -161,12 +214,16 @@ export function AppProvider({ children }) {
       dispatch,
       isMarketResolved,
       getMarketById,
+      sportsMarkets,
+      sportsStatus,
+      sportsError,
+      refreshSports: () => setSportsRefresh((value) => value + 1),
       syncStatus,
       cloudConfigured: configured,
       cloudUser: user,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, derived, syncStatus, configured, user],
+    [state, derived, syncStatus, configured, user, sportsMarkets, sportsStatus, sportsError],
   )
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>

@@ -10,25 +10,35 @@ import PageHeader from '../components/ui/PageHeader.jsx'
 import AnimatedNumber from '../components/ui/AnimatedNumber.jsx'
 import { Link } from 'react-router-dom'
 import { MARKETS, MARKET_CATEGORIES } from '../data/markets.js'
+import { SPORT_FILTERS } from '../lib/sports.js'
 import { useApp } from '../context/AppContext.jsx'
 import { formatUSD, formatDateTime } from '../lib/format.js'
 
-export default function Markets() {
-  const { balance, cooloffActive, settings, dispatch, stakeRemaining } = useApp()
-  const [category, setCategory] = useState('All')
+export default function Markets({ sportsOnly = false }) {
+  const {
+    balance, cooloffActive, settings, dispatch, stakeRemaining,
+    sportsMarkets, sportsStatus, sportsError, refreshSports,
+  } = useApp()
+  const [category, setCategory] = useState(sportsOnly ? 'Sports' : 'All')
+  const [sport, setSport] = useState('All')
   const [pick, setPick] = useState({ market: null, outcome: null })
 
   const visible = useMemo(() => {
-    if (category === 'All') return MARKETS
-    return MARKETS.filter((m) => m.category === category)
-  }, [category])
+    const all = sportsOnly ? sportsMarkets : [...sportsMarkets, ...MARKETS]
+    return all.filter((market) =>
+      market.state !== 'post' &&
+      (category === 'All' || market.category === category) &&
+      (market.category !== 'Sports' || sport === 'All' || market.sport === sport))
+  }, [category, sport, sportsMarkets, sportsOnly])
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Prediction markets"
-        title="Markets"
-        subtitle="Forecast real events. Win and it's yours; lose and it's invested — never gone."
+        title={sportsOnly ? 'Sports' : 'Markets'}
+        subtitle={sportsOnly
+          ? 'Real schedules, live scores, and automatic settlement. Your money remains simulated.'
+          : "Forecast real events. Win and it's yours; lose and it's invested — never gone."}
         action={
           <div className="flex items-center gap-2 rounded-full border border-brand-500/25 bg-brand-500/10 px-4 py-2 shadow-glow-sm">
             <Icon name="coins" size={16} className="text-brand-300" />
@@ -71,7 +81,7 @@ export default function Markets() {
       )}
 
       {/* Category filter — toggle-button group, single-line scroller on mobile */}
-      <div
+      {!sportsOnly && <div
         role="group"
         aria-label="Filter markets by category"
         className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -94,17 +104,52 @@ export default function Markets() {
             </button>
           )
         })}
-      </div>
+      </div>}
+
+      {(sportsOnly || category === 'Sports') && (
+        <div
+          role="group"
+          aria-label="Filter sports predictions by sport"
+          className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {SPORT_FILTERS.map((name) => (
+            <button
+              key={name}
+              aria-pressed={sport === name}
+              onClick={() => setSport(name)}
+              className={[
+                'shrink-0 whitespace-nowrap rounded-full px-4 py-1.5 text-sm transition-all duration-200',
+                sport === name
+                  ? 'bg-brand-500 font-semibold text-ink-950 shadow-glow-sm'
+                  : 'border border-white/10 text-slate-300 hover:border-brand-400/50 hover:text-brand-200',
+              ].join(' ')}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {(sportsOnly || category === 'Sports') && sportsStatus === 'loading' && (
+        <Card className="text-sm text-slate-400">Loading real schedules and scores…</Card>
+      )}
+
+      {(sportsOnly || category === 'Sports') && sportsError && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-amber-400/25 bg-amber-500/[0.07]">
+          <p className="text-sm text-amber-200">Live sports data is temporarily unavailable: {sportsError}</p>
+          <Button size="sm" variant="outline" onClick={refreshSports}>Retry</Button>
+        </Card>
+      )}
 
       {/* Grid */}
       {visible.length === 0 ? (
         <Card padding="lg">
           <EmptyState
             icon="markets"
-            title={`No ${category} markets right now`}
-            body="Nothing live in this category yet. Check back soon, or browse another category — new markets open all the time."
+            title={`No ${sport !== 'All' ? sport : category} markets right now`}
+            body="There are no upcoming events in this filter. Live schedules refresh automatically."
             action={
-              <Button size="sm" variant="outline" onClick={() => setCategory('All')}>
+              <Button size="sm" variant="outline" onClick={() => { setCategory(sportsOnly ? 'Sports' : 'All'); setSport('All') }}>
                 View all markets
               </Button>
             }

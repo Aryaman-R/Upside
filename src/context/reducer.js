@@ -228,9 +228,14 @@ export function reducer(state, action) {
     // --- Funded predictions -------------------------------------------------
     // Stake real (simulated) dollars from the funded balance on a prediction.
     case 'PLACE_BET': {
-      const { marketId, outcomeId, outcomeLabel, price, question } = action.payload
+      const {
+        marketId, outcomeId, outcomeLabel, price, question, closeDate,
+        provider, providerPath, sourceEventId, eventDate, sport, league,
+      } = action.payload
       const stake = round2(action.payload.stake)
       if (stake <= 0 || stake > state.balance) return state // guard: no overdraw
+      if (!marketId || !outcomeId || !(price > 0 && price <= 1)) return state
+      if (closeDate && new Date(closeDate).getTime() <= Date.now()) return state
       if (inCooloff(state)) return state // self-imposed break is active
       if (stake > stakeRemainingToday(state)) return state // self-imposed daily limit
 
@@ -245,6 +250,12 @@ export function reducer(state, action) {
         status: 'open',
         payout: 0,
         placedAt: new Date().toISOString(),
+        provider,
+        providerPath,
+        sourceEventId,
+        eventDate,
+        sport,
+        league,
       }
       return {
         ...state,
@@ -261,6 +272,7 @@ export function reducer(state, action) {
     //          "Invested". Net worth only ever dips by the small fee.
     case 'RESOLVE_MARKET': {
       const { marketId, winningOutcomeId } = action.payload
+      if (!state.positions.some((pos) => pos.marketId === marketId && pos.status === 'open')) return state
       const destId = state.defaultDestinationId
       let balanceDelta = 0
       let investedDelta = 0

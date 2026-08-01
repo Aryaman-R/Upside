@@ -16,7 +16,6 @@ import {
   accountKindLabel,
   isMarketClosed,
 } from '../lib/format.js'
-import { getMarketById } from '../data/markets.js'
 
 // Pick a winning outcome for a market, weighted by each outcome's price
 // (implied probability). This is the "mock resolution" — a stand-in for a real
@@ -32,7 +31,7 @@ function simulateOutcome(market) {
 }
 
 export default function Portfolio() {
-  const { positions, openPositions, settledPositions, atStake, defaultDest, dispatch } = useApp()
+  const { positions, openPositions, settledPositions, atStake, defaultDest, dispatch, getMarketById } = useApp()
   const destLabel = defaultDest ? accountKindLabel(defaultDest.kind) : 'savings'
 
   // Group OPEN positions by market so a single "settle" resolves them together.
@@ -46,7 +45,7 @@ export default function Portfolio() {
 
   function settleMarket(marketId) {
     const market = getMarketById(marketId)
-    if (!market) return
+    if (!market || market.provider) return
     dispatch({
       type: 'RESOLVE_MARKET',
       payload: { marketId, winningOutcomeId: simulateOutcome(market) },
@@ -56,7 +55,7 @@ export default function Portfolio() {
   // Markets whose close date has passed are "ready to settle".
   const closedMarketIds = Object.keys(openByMarket).filter((id) => {
     const m = getMarketById(id)
-    return m && isMarketClosed(m.closeDate)
+    return m && !m.provider && isMarketClosed(m.closeDate)
   })
 
   function settleAllClosed() {
@@ -114,6 +113,7 @@ export default function Portfolio() {
         ) : (
           Object.entries(openByMarket).map(([marketId, group], gi) => {
             const isClosed = closedMarketIds.includes(marketId)
+            const liveData = Boolean(group[0].provider)
             return (
               <Card
                 key={marketId}
@@ -134,8 +134,9 @@ export default function Portfolio() {
                     size="sm"
                     variant={isClosed ? 'primary' : 'outline'}
                     onClick={() => settleMarket(marketId)}
+                    disabled={liveData}
                   >
-                    {isClosed ? 'Settle result' : 'Simulate result'}
+                    {liveData ? 'Awaiting official result' : isClosed ? 'Settle result' : 'Simulate result'}
                   </Button>
                 </div>
                 <div className="space-y-2">

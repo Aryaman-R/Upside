@@ -19,6 +19,7 @@ export default function App() {
       <Routes>
         <Route path="/" element={<Dashboard />} />
         <Route path="/markets" element={<Markets />} />
+        <Route path="/sports" element={<Markets sportsOnly />} />
         <Route path="/portfolio" element={<Portfolio />} />
         <Route path="/insights" element={<Insights />} />
         <Route path="/social" element={<Social />} />

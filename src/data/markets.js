@@ -24,17 +24,6 @@ export const MARKET_CATEGORIES = [
 
 export const MARKETS = [
   {
-    id: 'mkt-lakers-playoffs',
-    category: 'Sports',
-    question: 'Will the Lakers make the playoffs this season?',
-    closeDate: '2026-08-15',
-    volume: 184200,
-    outcomes: [
-      { id: 'yes', label: 'Yes', price: 0.63 },
-      { id: 'no', label: 'No', price: 0.37 },
-    ],
-  },
-  {
     id: 'mkt-btc-100k',
     category: 'Crypto',
     question: 'Will Bitcoin close above $100,000 by the end of the quarter?',
@@ -67,17 +56,6 @@ export const MARKETS = [
       { id: 'salt', label: 'Salt & Static', price: 0.27 },
       { id: 'mother', label: 'Mother Tongue', price: 0.22 },
       { id: 'field', label: 'A Field in Winter', price: 0.17 },
-    ],
-  },
-  {
-    id: 'mkt-worldcup-final',
-    category: 'Sports',
-    question: 'Will the home nation reach the World Cup final?',
-    closeDate: '2026-07-10',
-    volume: 530400,
-    outcomes: [
-      { id: 'yes', label: 'Yes', price: 0.41 },
-      { id: 'no', label: 'No', price: 0.59 },
     ],
   },
   {

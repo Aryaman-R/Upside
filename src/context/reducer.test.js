@@ -44,6 +44,25 @@ test('PLACE_BET rejects non-positive stakes', () => {
   assert.equal(reducer(s0, { type: 'PLACE_BET', payload: betPayload({ stake: -50 }) }), s0)
 })
 
+test('PLACE_BET rejects closed markets and preserves live-market metadata', () => {
+  const s0 = createInitialState()
+  const closed = betPayload({ closeDate: '2020-01-01T00:00:00.000Z' })
+  assert.equal(reducer(s0, { type: 'PLACE_BET', payload: closed }), s0)
+
+  const payload = betPayload({
+    provider: 'espn',
+    providerPath: 'basketball/nba',
+    sourceEventId: '401',
+    eventDate: '2099-01-01T00:00:00.000Z',
+    closeDate: '2099-01-01T00:00:00.000Z',
+    sport: 'Basketball',
+    league: 'NBA',
+  })
+  const s1 = reducer(s0, { type: 'PLACE_BET', payload })
+  assert.equal(s1.positions[0].providerPath, 'basketball/nba')
+  assert.equal(s1.positions[0].sourceEventId, '401')
+})
+
 test('PLACE_BET enforces a self-imposed daily stake limit', () => {
   let s = createInitialState()
   s = reducer(s, { type: 'SET_STAKE_LIMIT', payload: { amount: 150 } })
@@ -78,6 +97,7 @@ test('RESOLVE_MARKET pays winners at 1/price into the balance', () => {
   assert.equal(s2.stats.wins, winsBefore + 1)
   assert.equal(s2.resolvedMarkets['mkt-x'], 'yes')
   assert.equal(s2.positions[0].status, 'won')
+  assert.equal(reducer(s2, { type: 'RESOLVE_MARKET', payload: { marketId: 'mkt-x', winningOutcomeId: 'yes' } }), s2)
 })
 
 test('RESOLVE_MARKET routes a lost stake into savings minus the fee', () => {

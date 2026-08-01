@@ -18,25 +18,31 @@ import { priceHistory, priceTrend, marketTraders } from '../../data/markets.js'
 // bet flow via the `onPick(market, outcome)` callback supplied by the page.
 export default function MarketCard({ market, onPick }) {
   const { isMarketResolved, resolvedMarkets, cooloffActive } = useApp()
-  const resolved = isMarketResolved(market.id)
-  const winningId = resolvedMarkets[market.id]
+  const resolved = isMarketResolved(market.id) || market.state === 'post'
+  const winningId = resolvedMarkets[market.id] || market.winnerOutcomeId
   const status = marketStatus(market.closeDate)
-  const closed = status === 'closed'
+  const live = market.state === 'in'
+  const closed = status === 'closed' || live || resolved
   const locked = resolved || closed || cooloffActive // no new bets
 
   const binary = market.outcomes.length === 2
   const trend = priceTrend(market)
   const history = priceHistory(market)
 
-  const statusLabel = resolved ? 'Settled' : closed ? 'Betting closed' : cooloffActive ? 'On a break' : null
+  const statusLabel = resolved ? 'Settled from official result' : live ? 'Live — predictions closed' : closed ? 'Betting closed' : cooloffActive ? 'On a break' : null
 
   return (
     <Card variant={locked ? 'flat' : 'interactive'} className="flex h-full flex-col gap-4">
       {/* Top row: category + lifecycle status (kept full strength even when locked) */}
       <div className="flex items-start justify-between gap-3">
-        <Badge tone="neutral">{market.category}</Badge>
+        <div className="flex flex-wrap gap-1.5">
+          <Badge tone="neutral">{market.sport || market.category}</Badge>
+          {market.league && <Badge tone="neutral">{market.league}</Badge>}
+        </div>
         {resolved ? (
           <Badge tone="neutral">Resolved</Badge>
+        ) : live ? (
+          <Badge tone="win">Live</Badge>
         ) : status === 'closing-soon' ? (
           <Badge tone="warn">{daysUntil(market.closeDate)}</Badge>
         ) : closed ? (
@@ -51,7 +57,7 @@ export default function MarketCard({ market, onPick }) {
       {/* Data region — dimmed when no new bets can be placed, but never hidden. */}
       <div className={['flex flex-1 flex-col gap-4', locked ? 'opacity-60' : ''].join(' ')}>
         {/* Binary markets get the headline probability + sparkline treatment. */}
-        {binary && (
+        {binary && !market.provider && (
           <div className="flex items-center justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2">
@@ -73,6 +79,16 @@ export default function MarketCard({ market, onPick }) {
         )}
 
         {/* Implied-probability split bar (binary only) with a faint 50% tick. */}
+        {market.provider && (market.score || market.statusDetail) && (
+          <div className={[
+            'rounded-lg border px-3 py-2 text-xs',
+            live ? 'border-emerald-400/30 bg-emerald-500/[0.08] text-emerald-200' : 'border-white/5 bg-white/[0.03] text-slate-400',
+          ].join(' ')}>
+            {live && <span className="mr-2 font-bold uppercase tracking-wide">Live</span>}
+            {market.score || market.statusDetail}
+          </div>
+        )}
+
         {binary && (
           <div
             className="relative flex h-2.5 overflow-hidden rounded-full bg-rose-500/20"
@@ -128,7 +144,11 @@ export default function MarketCard({ market, onPick }) {
 
       {/* Footer: liquidity / social proof */}
       <div className="flex items-center justify-between text-xs text-slate-500">
-        <div className="flex items-center gap-3">
+        {market.provider ? (
+          <span className="flex items-center gap-1">
+            <Icon name="refresh" size={13} /> Live data · {market.provider === 'espn' ? 'ESPN' : 'TheSportsDB'}
+          </span>
+        ) : <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
             <Icon name="trendingUp" size={13} className="text-slate-500" />
             <span className="tabular-nums">{formatPoints(market.volume)}</span> vol
@@ -137,7 +157,7 @@ export default function MarketCard({ market, onPick }) {
             <Icon name="users" size={13} className="text-slate-500" />
             <span className="tabular-nums">{formatPoints(marketTraders(market))}</span> traders
           </span>
-        </div>
+        </div>}
         {!locked && <span className="text-slate-400">Tap to bet</span>}
       </div>
 

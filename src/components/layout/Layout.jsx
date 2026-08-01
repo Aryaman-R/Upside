@@ -83,7 +83,7 @@ function BrandMark() {
 }
 
 export default function Layout({ children }) {
-  const { balance, savings, onboarded } = useApp()
+  const { balance, investedCurrentValue, onboarded } = useApp()
   const [moreOpen, setMoreOpen] = useState(false)
   const [urgeOpen, setUrgeOpen] = useState(false)
 
@@ -108,7 +108,7 @@ export default function Layout({ children }) {
           <div className="surface-muted px-3 py-2">
             <p className="text-[10px] uppercase tracking-wide text-slate-500">Invested</p>
             <AnimatedNumber
-              value={savings.total}
+              value={investedCurrentValue}
               format={formatUSD}
               className="text-sm font-semibold text-brand-300"
             />

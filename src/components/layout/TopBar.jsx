@@ -9,7 +9,7 @@ import { formatPoints, formatUSD } from '../../lib/format.js'
 // Sticky context bar shown above every page: live balances, engagement streak,
 // the once-a-day play-point allowance, and the user's avatar (→ Settings).
 export default function TopBar() {
-  const { user, balance, savings, streak, canClaimDaily, settings, dispatch, syncStatus, cloudConfigured, cloudUser } =
+  const { user, balance, investedCurrentValue, streak, canClaimDaily, settings, dispatch, syncStatus, cloudConfigured, cloudUser } =
     useApp()
 
   return (
@@ -18,7 +18,7 @@ export default function TopBar() {
         {/* Balance chips */}
         <div className="flex items-center gap-2" data-tour="topbar-balances">
           <Chip icon="coins" label="Balance" value={balance} format={formatUSD} />
-          <Chip icon="savings" label="Invested" value={savings.total} format={formatUSD} tone="brand" />
+          <Chip icon="savings" label="Invested" value={investedCurrentValue} format={formatUSD} tone="brand" />
           <Chip icon="flame" label="Streak" value={streak} format={(n) => Math.round(n)} tone="amber" hideOnMobile />
         </div>
 

@@ -39,7 +39,7 @@ function HowItWorks() {
 }
 
 export default function ConnectAccounts() {
-  const { funding, balance, destinations, defaultDestinationId, netWorth, savings, dispatch } = useApp()
+  const { funding, balance, destinations, defaultDestinationId, netWorth, savings, investedCurrentValue, dispatch } = useApp()
   const [connectMode, setConnectMode] = useState(null) // 'funding' | 'destination' | null
   const [fund, setFund] = useState(false)
 
@@ -74,7 +74,7 @@ export default function ConnectAccounts() {
           </Card>
           <Card className="flex flex-col gap-1">
             <p className="text-xs uppercase tracking-wide text-slate-500">Invested (from losses)</p>
-            <AnimatedNumber value={savings.total} format={formatUSD} as="p" className="text-2xl font-extrabold text-brand-300" />
+            <AnimatedNumber value={investedCurrentValue} format={formatUSD} as="p" className="text-2xl font-extrabold text-brand-300" />
             <p className="text-xs text-slate-500">Growing in your accounts</p>
           </Card>
           <Card className="flex flex-col gap-1">

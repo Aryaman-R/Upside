@@ -30,6 +30,7 @@ export default function Dashboard() {
     openPositions,
     atStake,
     savings,
+    investedCurrentValue,
     savingsProgress,
     canClaimDaily,
     accountsConnected,
@@ -149,8 +150,8 @@ export default function Dashboard() {
           />
           <StatTile
             label="Invested"
-            value={savings.total}
-            sub={`Goal ${formatUSD(savings.goal)}`}
+            value={investedCurrentValue}
+            sub="Current account value"
             icon="savings"
             tone="brand"
             accent

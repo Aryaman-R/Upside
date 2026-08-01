@@ -195,7 +195,7 @@ export default function MoneyKept() {
         </Reveal>
         <Reveal delay={60}>
           <StatTile
-            label="Avg per redirect"
+            label="Avg per move"
             value={avg}
             icon="trendingUp"
             tone="positive"

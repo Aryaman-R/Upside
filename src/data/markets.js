@@ -1,17 +1,31 @@
-// Mock prediction markets. Everything here is PLAY MONEY ("points") only —
-// there is no real currency, no wagering, and no payout of anything of value.
+// Mock prediction markets. This is a SIMULATED demo — the "funded" dollars you
+// stake are fake, no real event is settled, and no money of value ever moves.
 //
 // Market shape:
 //   id          unique string
 //   category    'Sports' | 'Crypto' | 'News' | 'Pop Culture' | 'Science'
 //   question    the yes/no or multi-outcome question
-//   closeDate   ISO date the market stops accepting bets
-//   volume      cosmetic "points traded" figure for flavor
+//   closeDate   ISO date the market stops accepting predictions
+//   volume      cosmetic "volume traded" figure for flavor
 //   outcomes    array of { id, label, price }  where price is a 0..1 probability
 //               (prices across a market's outcomes are designed to sum ~1.0)
 //
 // `price` doubles as the implied probability AND the inverse of the payout
-// multiplier shown to the user (a 25% outcome pays 4x play-points if it hits).
+// multiplier shown to the user (a 25% outcome pays 4x the stake if it hits).
+
+// Close dates are generated relative to load time so the demo never goes stale —
+// a fixed calendar date would eventually make every market read as "closed". A
+// couple land in the "closing soon" window and one just-closed market keeps the
+// Portfolio "ready to settle" flow visible on first run.
+function daysOut(n) {
+  const d = new Date()
+  d.setHours(12, 0, 0, 0) // local noon avoids TZ/DST edges flipping the day
+  d.setDate(d.getDate() + n)
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
 
 export const MARKET_CATEGORIES = [
   'All',
@@ -27,7 +41,7 @@ export const MARKETS = [
     id: 'mkt-lakers-playoffs',
     category: 'Sports',
     question: 'Will the Lakers make the playoffs this season?',
-    closeDate: '2026-08-15',
+    closeDate: daysOut(18),
     volume: 184200,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.63 },
@@ -38,7 +52,7 @@ export const MARKETS = [
     id: 'mkt-btc-100k',
     category: 'Crypto',
     question: 'Will Bitcoin close above $100,000 by the end of the quarter?',
-    closeDate: '2026-09-30',
+    closeDate: daysOut(40),
     volume: 421900,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.48 },
@@ -49,7 +63,7 @@ export const MARKETS = [
     id: 'mkt-fed-rate-cut',
     category: 'News',
     question: 'Will the Fed cut interest rates at the next meeting?',
-    closeDate: '2026-07-29',
+    closeDate: daysOut(-1),
     volume: 312050,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.71 },
@@ -60,7 +74,7 @@ export const MARKETS = [
     id: 'mkt-oscars-bestpic',
     category: 'Pop Culture',
     question: 'Which film wins Best Picture at the next Academy Awards?',
-    closeDate: '2026-12-01',
+    closeDate: daysOut(95),
     volume: 98700,
     outcomes: [
       { id: 'horizon', label: 'The Long Horizon', price: 0.34 },
@@ -73,7 +87,7 @@ export const MARKETS = [
     id: 'mkt-worldcup-final',
     category: 'Sports',
     question: 'Will the home nation reach the World Cup final?',
-    closeDate: '2026-07-10',
+    closeDate: daysOut(2),
     volume: 530400,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.41 },
@@ -84,7 +98,7 @@ export const MARKETS = [
     id: 'mkt-eth-flip',
     category: 'Crypto',
     question: 'Will Ethereum outperform Bitcoin this month?',
-    closeDate: '2026-07-01',
+    closeDate: daysOut(26),
     volume: 215800,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.45 },
@@ -95,7 +109,7 @@ export const MARKETS = [
     id: 'mkt-spacex-launch',
     category: 'Science',
     question: 'Will the next crewed Starship test launch succeed on the first attempt?',
-    closeDate: '2026-10-20',
+    closeDate: daysOut(33),
     volume: 142300,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.57 },
@@ -106,7 +120,7 @@ export const MARKETS = [
     id: 'mkt-album-number-one',
     category: 'Pop Culture',
     question: 'Will the surprise-released album debut at #1 on the charts?',
-    closeDate: '2026-06-28',
+    closeDate: daysOut(1),
     volume: 76100,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.68 },
@@ -117,7 +131,7 @@ export const MARKETS = [
     id: 'mkt-heatwave-record',
     category: 'Science',
     question: 'Will this summer set a new global average-temperature record?',
-    closeDate: '2026-09-22',
+    closeDate: daysOut(55),
     volume: 119500,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.74 },
@@ -128,7 +142,7 @@ export const MARKETS = [
     id: 'mkt-election-turnout',
     category: 'News',
     question: 'Will voter turnout exceed 60% in the upcoming local election?',
-    closeDate: '2026-11-03',
+    closeDate: daysOut(80),
     volume: 88400,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.39 },

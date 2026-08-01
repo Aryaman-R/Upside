@@ -229,3 +229,52 @@ test('migrateState backfills missing keys from an older blob', () => {
   assert.ok(migrated.social) // backfilled
   assert.ok(Array.isArray(migrated.journal)) // backfilled
 })
+
+test('migrateState never grafts the seed savings entries onto a partial blob', () => {
+  // A real user whose blob carries a total but (somehow) no entries must not
+  // inherit the demo seed entries — their ledger would stop reconciling.
+  const migrated = migrateState({ savings: { total: 999 } })
+  assert.equal(migrated.savings.total, 999)
+  assert.deepEqual(migrated.savings.entries, []) // NOT the two seeded entries
+})
+
+test('PLACE_BET rejects an out-of-range price so a win can never pay Infinity', () => {
+  const s0 = createInitialState()
+  assert.equal(reducer(s0, { type: 'PLACE_BET', payload: betPayload({ price: 0 }) }), s0)
+  assert.equal(reducer(s0, { type: 'PLACE_BET', payload: betPayload({ price: -0.2 }) }), s0)
+  assert.equal(reducer(s0, { type: 'PLACE_BET', payload: betPayload({ price: 1.5 }) }), s0)
+  // A valid probability still goes through.
+  assert.notEqual(reducer(s0, { type: 'PLACE_BET', payload: betPayload({ price: 0.5 }) }), s0)
+})
+
+test('the daily stake limit caps dollar predictions but not play-point challenges', () => {
+  let s = createInitialState()
+  s = reducer(s, { type: 'SET_STAKE_LIMIT', payload: { amount: 100 } })
+  // A $100 prediction consumes the whole daily dollar limit.
+  s = reducer(s, { type: 'PLACE_BET', payload: betPayload({ stake: 100 }) })
+  assert.equal(stakeRemainingToday(s), 0)
+  // A play-point challenge is a different currency and is NOT blocked by it.
+  const friend = { id: 'u-z', name: 'Zed', avatar: '🦊' }
+  const pointsBefore = s.points
+  const s2 = reducer(s, {
+    type: 'CREATE_CHALLENGE',
+    payload: { friend, marketId: 'mkt-x', question: 'Q?', outcomeId: 'yes', outcomeLabel: 'Yes', stake: 500, price: 0.5 },
+  })
+  assert.equal(s2.social.challenges.length, 1) // allowed
+  assert.equal(s2.points, pointsBefore - 500) // points escrowed
+  assert.equal(stakeRemainingToday(s2), 0) // dollar limit untouched by the challenge
+})
+
+test('a lost stake routes into the fallen-back default after the default is removed', () => {
+  let s = createInitialState()
+  s = reducer(s, { type: 'CONNECT_DESTINATION', payload: { kind: 'hysa', institution: 'Ally', mask: '1' } })
+  const hysaId = s.destinations[1].id
+  s = reducer(s, { type: 'SET_DEFAULT_DESTINATION', payload: { id: hysaId } })
+  s = reducer(s, { type: 'REMOVE_DESTINATION', payload: { id: hysaId } })
+  assert.equal(s.defaultDestinationId, 'dest-roth') // fell back to the seeded Roth
+  const rothBefore = s.destinations[0].balance
+  s = reducer(s, { type: 'PLACE_BET', payload: betPayload({ marketId: 'mkt-x', stake: 100, price: 0.5 }) })
+  s = reducer(s, { type: 'RESOLVE_MARKET', payload: { marketId: 'mkt-x', winningOutcomeId: 'no' } })
+  assert.equal(s.destinations[0].balance, rothBefore + 95) // routed to the live default
+  assert.equal(s.savings.entries[0].destinationId, 'dest-roth') // attributed to a real account
+})

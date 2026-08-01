@@ -42,7 +42,9 @@ export function createInitialState() {
     },
     // User-tunable preferences.
     //  - dailyAllowance: the play-point top-up claimable once per day.
-    //  - dailyStakeLimit: a self-imposed cap on points staked per day (0 = off).
+    //  - dailyStakeLimit: a self-imposed cap on DOLLARS staked per day on funded
+    //    predictions (0 = off). Play-point challenges are a separate currency and
+    //    are not counted against it.
     //  - cooloffUntil: ISO timestamp of a self-set "take a break" window (or null).
     settings: {
       dailyAllowance: 500,
@@ -55,7 +57,7 @@ export function createInitialState() {
     // Live-streak + daily-allowance bookkeeping (local day keys, e.g. 2026-06-21).
     lastActive: dayKey(),
     lastAllowanceClaim: null, // null = the first daily bonus is claimable now
-    // Per-day staking tracker for the self-imposed limit: { day, staked }.
+    // Per-day dollar-stake tracker for the self-imposed limit: { day, amount }.
     stakedToday: { day: dayKey(), amount: 0 },
     points: 8550,
 
@@ -117,8 +119,11 @@ export function createInitialState() {
     ],
     // marketId -> winning outcomeId for markets the user has resolved.
     resolvedMarkets: {},
-    // "Invested" — dollars routed into a destination account, from losses and
-    // manual urge redirects. `total` mirrors the sum across destinations.
+    // "Invested" — the cumulative dollars routed into a destination account, from
+    // losses and manual urge redirects. `total` is the source of truth for the
+    // "Invested" figure; each destination's `balance` is the per-account
+    // breakdown (the two coincide unless you disconnect an account that still
+    // holds a balance).
     savings: {
       goal: 1000,
       total: 140,
@@ -190,13 +195,13 @@ export function inCooloff(state) {
   return Boolean(until) && new Date(until).getTime() > Date.now()
 }
 
-// Points already staked today, resetting the counter when the day rolls over.
+// Dollars staked today on funded predictions, resetting when the day rolls over.
 export function stakedToday(state) {
   const today = dayKey()
   return state.stakedToday?.day === today ? state.stakedToday.amount : 0
 }
 
-// How many points may still be staked today under the self-imposed limit.
+// How many dollars may still be staked today under the self-imposed limit.
 // Returns Infinity when no limit is set.
 export function stakeRemainingToday(state) {
   const limit = state.settings?.dailyStakeLimit || 0
@@ -204,7 +209,7 @@ export function stakeRemainingToday(state) {
   return Math.max(0, limit - stakedToday(state))
 }
 
-// Record a stake against today's running total (used by bets + challenges).
+// Record a dollar stake against today's running total (funded predictions only).
 function recordStake(state, amount) {
   const today = dayKey()
   const prior = state.stakedToday?.day === today ? state.stakedToday.amount : 0
@@ -230,6 +235,7 @@ export function reducer(state, action) {
     case 'PLACE_BET': {
       const { marketId, outcomeId, outcomeLabel, price, question } = action.payload
       const stake = round2(action.payload.stake)
+      if (!(price > 0 && price <= 1)) return state // guard: price is a 0..1 probability
       if (stake <= 0 || stake > state.balance) return state // guard: no overdraw
       if (inCooloff(state)) return state // self-imposed break is active
       if (stake > stakeRemainingToday(state)) return state // self-imposed daily limit
@@ -261,7 +267,10 @@ export function reducer(state, action) {
     //          "Invested". Net worth only ever dips by the small fee.
     case 'RESOLVE_MARKET': {
       const { marketId, winningOutcomeId } = action.payload
-      const destId = state.defaultDestinationId
+      // Resolve the live default destination (falls back to the first connected
+      // account when the stored id is stale), so a routed loss always attributes
+      // to an account that actually exists.
+      const destId = defaultDestination(state)?.id ?? null
       let balanceDelta = 0
       let investedDelta = 0
       let feeDelta = 0
@@ -273,7 +282,8 @@ export function reducer(state, action) {
         if (pos.marketId !== marketId || pos.status !== 'open') return pos
         const won = pos.outcomeId === winningOutcomeId
         if (won) {
-          const payout = round2(pos.stake / pos.price) // stake × (1 / price)
+          // price is a 0..1 probability; guard a stray 0 so a win can't pay Infinity.
+          const payout = pos.price > 0 ? round2(pos.stake / pos.price) : round2(pos.stake)
           balanceDelta += payout
           wins += 1
           return { ...pos, status: 'won', payout }
@@ -521,8 +531,9 @@ export function reducer(state, action) {
       const { friend, marketId, question, outcomeId, outcomeLabel, price } = action.payload
       const stake = Math.floor(Number(action.payload.stake) || 0)
       if (stake <= 0 || stake > state.points) return state
-      if (inCooloff(state)) return state
-      if (stake > stakeRemainingToday(state)) return state
+      if (inCooloff(state)) return state // a self-imposed break pauses challenges too
+      // The daily stake limit is a DOLLARS cap on funded predictions; play-point
+      // challenges are a separate currency and are not counted against it.
       const challenge = {
         id: makeId('chal'),
         friendId: friend.id,
@@ -541,7 +552,6 @@ export function reducer(state, action) {
       return {
         ...state,
         points: state.points - stake,
-        stakedToday: recordStake(state, stake),
         social: { ...state.social, challenges: [challenge, ...state.social.challenges] },
       }
     }
@@ -570,7 +580,7 @@ export function reducer(state, action) {
       const { note } = action.payload
       const amount = round2(action.payload.amount)
       if (amount <= 0) return state
-      const destId = state.defaultDestinationId
+      const destId = defaultDestination(state)?.id ?? null
       const entry = {
         id: makeId('sav'),
         amount,
@@ -635,7 +645,11 @@ export function migrateState(loaded) {
     ...base,
     ...loaded,
     user: { ...base.user, ...loaded.user },
-    savings: { ...base.savings, ...loaded.savings },
+    // Merge savings shallowly, but never graft the SEED entries onto a real
+    // (possibly partial) blob — take the loaded entries, defaulting to empty.
+    savings: loaded.savings
+      ? { ...base.savings, ...loaded.savings, entries: loaded.savings.entries ?? [] }
+      : base.savings,
     settings: { ...base.settings, ...loaded.settings },
     stats: { ...base.stats, ...loaded.stats },
     social: { ...base.social, ...loaded.social },

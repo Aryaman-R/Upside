@@ -3,9 +3,11 @@
 // user keep their play-money progress. It fails gracefully (e.g. private mode,
 // disabled storage) by acting as a no-op.
 
-// Bumped to v2 when the state shape gained settings/onboarding/streak fields.
-// `migrateState` (in AppContext) backfills any missing keys, so an older blob
-// still loads cleanly rather than crashing the app.
+// Persisted-state key. The `v2` suffix is historical and intentionally fixed —
+// the in-blob `__v` (SCHEMA_VERSION, currently 4) is the real version, and
+// `migrateState` (in reducer.js) backfills any missing keys, so an older blob
+// loads cleanly rather than crashing the app. Keeping one key means a returning
+// user's progress is never orphaned by a schema bump.
 const STORAGE_KEY = 'upside.state.v2'
 
 export function loadState() {

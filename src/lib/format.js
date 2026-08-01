@@ -7,7 +7,7 @@ export function formatPoints(value) {
 
 /** Format a USD amount, e.g. 42 -> "$42.00", 42.5 -> "$42.50". */
 export function formatUSD(value) {
-  return value.toLocaleString('en-US', {
+  return (Number(value) || 0).toLocaleString('en-US', {
     style: 'currency',
     currency: 'USD',
   })
@@ -28,16 +28,16 @@ export function formatCents(price) {
 }
 
 /**
- * Convert a 0..1 probability into "decimal odds" style multiplier so users see
- * the potential payout of a winning bet. price 0.5 -> 2.00x, price 0.25 -> 4.00x.
- * This is purely cosmetic dopamine math on PLAY points — never money.
+ * Convert a 0..1 probability into a "decimal odds" payout multiplier.
+ * price 0.5 -> 2.00x, price 0.25 -> 4.00x. Backs the dollar payout preview
+ * (see payoutDollars) and the play-points challenge pot.
  */
 export function priceToMultiplier(price) {
   if (price <= 0) return 0
   return 1 / price
 }
 
-/** Potential payout (in points) for a stake at a given price. */
+/** Potential whole-unit payout for a stake at a given price (rounded). */
 export function potentialPayout(stake, price) {
   return Math.round(stake * priceToMultiplier(price))
 }

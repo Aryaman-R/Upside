@@ -37,11 +37,12 @@ export default function Dashboard() {
     dispatch,
   } = useApp()
 
-  // Current standing vs. the mock field (play-points leaderboard).
-  const rank = useMemo(() => {
-    const all = [...MOCK_PLAYERS.map((p) => p.points), points].sort((a, b) => b - a)
-    return all.indexOf(points) + 1
-  }, [points])
+  // Current standing vs. the mock field (play-points leaderboard). Counting the
+  // rivals who out-score you is tie-safe and matches the Leaderboard page.
+  const rank = useMemo(
+    () => MOCK_PLAYERS.filter((p) => p.points > points).length + 1,
+    [points],
+  )
 
   const greet = user.name === 'You' ? null : user.name
 
@@ -273,7 +274,7 @@ export default function Dashboard() {
       </Reveal>
 
       <p className="text-center text-xs text-slate-500">
-        Win rate on settled bets: {Math.round(winRate * 100)}% ·{' '}
+        Win rate on settled predictions: {Math.round(winRate * 100)}% ·{' '}
         <Link to="/insights" className="text-brand-300 hover:underline">
           See your insights →
         </Link>

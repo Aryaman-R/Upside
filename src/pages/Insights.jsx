@@ -45,6 +45,8 @@ export default function Insights() {
 
   const totalGames = stats.wins + stats.losses
   const hasCurve = savingsSeries.length > 1
+  // A "redirect" is a manually diverted impulse; loss-routed entries aren't.
+  const redirectCount = savings.entries.filter((e) => e.kind === 'redirect').length
 
   return (
     <div className="space-y-6">
@@ -76,7 +78,7 @@ export default function Insights() {
             <div className="relative z-10 p-6 sm:p-8">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="eyebrow text-brand-300">Money kept</p>
-                <Badge tone="brand">{savings.entries.length} redirects</Badge>
+                <Badge tone="brand">{savings.entries.length} moves</Badge>
               </div>
               <AnimatedNumber
                 value={savings.total}
@@ -109,7 +111,7 @@ export default function Insights() {
         <Reveal delay={60}>
           <StatTile
             label="Redirects"
-            value={savings.entries.length}
+            value={redirectCount}
             sub="impulses diverted"
             icon="refresh"
             animate
@@ -159,12 +161,12 @@ export default function Insights() {
         {/* Win rate */}
         <Reveal delay={80}>
           <Card className="flex h-full flex-col items-center justify-center gap-3 text-center">
-            <h2 className="self-start text-lg font-bold text-slate-100">Play win rate</h2>
+            <h2 className="self-start text-lg font-bold text-slate-100">Prediction win rate</h2>
             {totalGames > 0 ? (
               <>
                 <Donut value={winRate} label={`${Math.round(winRate * 100)}%`} sublabel="win rate" />
                 <p className="text-sm text-slate-400">
-                  {stats.wins}W · {stats.losses}L on settled play bets
+                  {stats.wins}W · {stats.losses}L on settled predictions
                 </p>
               </>
             ) : (

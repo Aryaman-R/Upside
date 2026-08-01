@@ -12,7 +12,7 @@ const QUICK_STAKES = [100, 250, 500, 1000]
 // Stake play points on a head-to-head pick against a friend. The friend
 // "matches" your stake; the winner takes the 2× pot. Pure play points.
 export default function ChallengeModal({ open, onClose, friend }) {
-  const { points, dispatch, cooloffActive, stakeRemaining } = useApp()
+  const { points, dispatch, cooloffActive } = useApp()
   const openMarkets = useMemo(() => MARKETS.filter((m) => marketStatus(m.closeDate) !== 'closed'), [])
 
   const [marketId, setMarketId] = useState(openMarkets[0]?.id ?? '')
@@ -36,9 +36,10 @@ export default function ChallengeModal({ open, onClose, friend }) {
   // Points are whole — floor any typed value so the balance never drifts.
   const numericStake = Math.floor(Number(stake) || 0)
   const tooMuch = numericStake > points
-  const overLimit = numericStake > stakeRemaining
-  const valid = market && outcome && numericStake > 0 && !tooMuch && !cooloffActive && !overLimit
-  const maxStake = Math.max(0, Math.min(points, stakeRemaining))
+  // The daily stake limit is a dollars cap on funded predictions — play-point
+  // challenges aren't governed by it. A cool-off break still pauses challenges.
+  const valid = market && outcome && numericStake > 0 && !tooMuch && !cooloffActive
+  const maxStake = Math.max(0, points)
 
   function confirm() {
     if (!valid) return
@@ -139,11 +140,6 @@ export default function ChallengeModal({ open, onClose, friend }) {
                 className="input"
               />
               {tooMuch && <p className="mt-1 text-xs text-rose-300">You only have {formatPoints(points)} points.</p>}
-              {!tooMuch && overLimit && Number.isFinite(stakeRemaining) && (
-                <p className="mt-1 text-xs text-amber-300">
-                  That exceeds your daily limit — {formatPoints(Math.max(0, stakeRemaining))} pts left today.
-                </p>
-              )}
               <div className="mt-2 flex flex-wrap gap-2">
                 {QUICK_STAKES.map((q) => (
                   <button

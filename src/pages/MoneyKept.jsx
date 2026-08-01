@@ -10,7 +10,7 @@ import Reveal from '../components/ui/Reveal.jsx'
 import EmptyState from '../components/ui/EmptyState.jsx'
 import { useApp } from '../context/AppContext.jsx'
 import { formatUSD, formatDate, accountKindLabel } from '../lib/format.js'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Icon from '../components/ui/Icon.jsx'
 
 // Suggested redirect amounts mirroring common bet sizes.

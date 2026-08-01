@@ -57,7 +57,7 @@ the app is an honest demo of a funded product, not a live financial system.
   full reducer state syncs to a per-user JSONB row (`app_state`, RLS-isolated) —
   pull-on-sign-in / debounced-push-on-change, offline-first. With no env it's
   inert and the app stays fully local. See [`BACKEND.md`](BACKEND.md).
-- **Routing:** `react-router-dom` with ten routes plus a catch-all redirect (see
+- **Routing:** `react-router` with client routes plus a catch-all redirect (see
   §4).
 - **Styling:** Tailwind CSS utility classes, with two shared component classes
   (`.surface`, `.surface-muted`) defined in `index.css` and a small brand color

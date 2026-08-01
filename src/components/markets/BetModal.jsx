@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Modal from '../ui/Modal.jsx'
 import Button from '../ui/Button.jsx'
 import Badge from '../ui/Badge.jsx'

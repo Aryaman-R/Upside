@@ -7,9 +7,9 @@ repository; kept honest about what's built vs. planned.
 
 ## What tech stack are you using, or planning to use, to build this product? Include AI models and AI coding tools you use.
 
-**Frontend (today).** Upside is a React 18 single-page app built with Vite 5,
+**Frontend (today).** Upside is a React 19 single-page app built with Vite 8,
 styled with Tailwind CSS 3 (PostCSS + Autoprefixer), and routed with React
-Router 6. It's written in plain JavaScript/JSX with ES modules — no TypeScript.
+Router 8. It's written in plain JavaScript/JSX with ES modules — no TypeScript.
 All app state lives in a single pure, unit-tested reducer (`useReducer` +
 Context), persisted to `localStorage`, so the current build runs fully
 client-side with no server dependency.

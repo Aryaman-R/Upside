@@ -12,7 +12,7 @@ Everything you need to get Upside running locally. For what the app *is*, see
 
 ## Prerequisites
 
-- **Node.js 18 or newer** (Node 20+ recommended) — check with `node -v`
+- **Node.js 22.22 or newer** — check with `node -v`
 - **npm** (ships with Node) — check with `npm -v`
 
 No backend, database, API keys, or environment variables are required. Upside is
@@ -130,7 +130,7 @@ account; it's all simulated.
 | `command not found: npm` | Install Node.js (see Prerequisites). |
 | Port 5173 already in use | Run `npm run dev -- --port 5174`, or stop the other process. |
 | Blank page / stale UI after pulling changes | Hard-refresh (Ctrl/Cmd+Shift+R); if needed, `localStorage.clear()` in the console. |
-| Install errors | Delete `node_modules` and `package-lock.json`, then `npm install` again. Ensure Node is 18+. |
+| Install errors | Delete `node_modules` and `package-lock.json`, then `npm install` again. Ensure Node is 22.22+. |
 | Weird saved state | `localStorage.clear()` in the browser console, then reload. |
 | Walkthrough won't reopen | Use **Settings → Replay walkthrough**, or visit `/?tour=1`. |
 

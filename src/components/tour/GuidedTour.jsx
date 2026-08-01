@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import Button from '../ui/Button.jsx'
 import Icon from '../ui/Icon.jsx'
 import { useApp } from '../../context/AppContext.jsx'

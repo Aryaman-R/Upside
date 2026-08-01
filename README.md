@@ -96,9 +96,9 @@ matching simulated positions automatically.
 
 ## Tech stack
 
-- **React 18** + **Vite 5** (fast dev server, instant HMR, simple build)
+- **React 19** + **Vite 8** (fast dev server, instant HMR, simple build)
 - **Tailwind CSS 3** for styling
-- **React Router 6** for client-side routing
+- **React Router 8** for client-side routing
 - **All state in local React state** (`useReducer` + Context). `localStorage`
   persists progress between visits; an **optional** Supabase integration adds
   accounts + multi-device sync. The money model is simulated entirely
@@ -109,7 +109,7 @@ matching simulated positions automatically.
 
 ## Getting started
 
-Prerequisites: **Node 18+** and npm.
+Prerequisites: **Node 22.22+** and npm.
 
 ```bash
 # 1. Install dependencies

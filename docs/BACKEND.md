@@ -72,7 +72,7 @@ auditable movement of real dollars — a much larger undertaking than the UI imp
 
 ## 3. Current architecture (accurate — this is what ships)
 
-A **React 18** single-page app. State is a single `useReducer` tree behind
+A **React 19** single-page app. State is a single `useReducer` tree behind
 **Context** (`useApp`), with all transitions in the **pure reducer**
 (`src/context/reducer.js`) — no DOM, no storage, no network in the reducer, which
 is why it's unit-testable. State persists to **`localStorage`** and is versioned

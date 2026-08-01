@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": { "node": ">=22.22.0" },
   "description": "Upside — a gambling-harm-reduction demo web app where you predict on real events with a funded balance; wins pay out and losing stakes are invested into your Roth IRA instead of lost. All money and account connections are simulated.",
   "scripts": {
     "dev": "vite",
@@ -12,21 +13,20 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.108.2",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "@supabase/supabase-js": "^2.111.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "react-router": "^8.3.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "^4.3.1",
-    "autoprefixer": "^10.4.20",
+    "@vitejs/plugin-react": "^6.0.5",
+    "autoprefixer": "^10.5.4",
     "eslint": "^8.57.1",
     "eslint-plugin-react": "^7.35.0",
     "eslint-plugin-react-hooks": "^4.6.2",
-    "eslint-plugin-react-refresh": "^0.4.11",
-    "playwright-core": "^1.61.0",
-    "postcss": "^8.4.47",
+    "eslint-plugin-react-refresh": "^0.4.26",
+    "postcss": "^8.5.25",
     "tailwindcss": "^3.4.13",
-    "vite": "^5.4.8"
+    "vite": "^8.2.0"
   }
 }

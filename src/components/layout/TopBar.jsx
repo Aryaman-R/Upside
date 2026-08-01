@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import Button from '../ui/Button.jsx'
 import Icon from '../ui/Icon.jsx'
 import AnimatedNumber from '../ui/AnimatedNumber.jsx'

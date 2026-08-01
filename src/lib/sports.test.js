@@ -5,6 +5,7 @@ import {
   marketsFromEspnEvent,
   marketFromSportsDbEvent,
 } from './sports.js'
+import { createInitialState, reducer } from '../context/reducer.js'
 
 const source = { sport: 'Basketball', league: 'NBA', provider: 'espn', path: 'basketball/nba' }
 
@@ -66,4 +67,36 @@ test('TheSportsDB final score identifies the official winner', () => {
   }, { sport: 'Cricket', league: 'IPL', provider: 'sportsdb' })
   assert.equal(market.state, 'post')
   assert.equal(market.winnerOutcomeId, 'away')
+})
+
+test('a real event market flows from placement through official settlement', () => {
+  const scheduled = espnEvent({ date: '2099-08-01T19:00:00Z' })
+  scheduled.competitions[0].date = scheduled.date
+  const [market] = marketsFromEspnEvent(scheduled, source)
+  let state = reducer(createInitialState(), {
+    type: 'PLACE_BET',
+    payload: {
+      marketId: market.id,
+      outcomeId: 'away',
+      outcomeLabel: 'Away',
+      question: market.question,
+      stake: 100,
+      price: market.outcomes.find(({ id }) => id === 'away').price,
+      closeDate: market.closeDate,
+      provider: market.provider,
+      providerPath: market.providerPath,
+      sourceEventId: market.sourceEventId,
+      eventDate: market.eventDate,
+    },
+  })
+  scheduled.status.type = { state: 'post', completed: true, detail: 'Final' }
+  scheduled.competitions[0].status.type = scheduled.status.type
+  scheduled.competitions[0].competitors[1].winner = true
+  const [final] = marketsFromEspnEvent(scheduled, source)
+  state = reducer(state, {
+    type: 'RESOLVE_MARKET',
+    payload: { marketId: final.id, winningOutcomeId: final.winnerOutcomeId },
+  })
+  assert.equal(state.positions[0].status, 'won')
+  assert.equal(state.resolvedMarkets[market.id], 'away')
 })

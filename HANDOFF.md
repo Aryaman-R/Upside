@@ -17,6 +17,58 @@ Handoff doc for the next person/agent picking this up. Pairs with
 
 ---
 
+## Wave 7 — full audit + fixes 🔍
+
+A thorough audit pass over the whole app. Build, lint, and the reducer tests
+were already green, so this wave targeted **real logic/UX/consistency defects**
+underneath a healthy surface. What was fixed:
+
+- **Daily stake limit was mixing two currencies.** `PLACE_BET` (dollars) and
+  `CREATE_CHALLENGE` (play points) both recorded into one `stakedToday` counter
+  checked against one `dailyStakeLimit`, then displayed as USD — so a play-point
+  challenge silently consumed the dollar prediction budget (and vice versa). The
+  limit is now scoped to **dollar predictions**; play-point challenges no longer
+  count against it. A **cool-off break still pauses challenges** (it's a
+  currency-agnostic "take a break"). `ChallengeModal` no longer reads
+  `stakeRemaining`.
+- **Winning payout could be `Infinity`.** `RESOLVE_MARKET` pays `stake / price`;
+  a stray `price` of 0 would poison `balance` and persist. `PLACE_BET` now
+  rejects an out-of-range price (must be a `0..1` probability) and the win math
+  is defensively guarded.
+- **Loss routing attributes to a live account.** Losses/redirects now resolve
+  the destination through `defaultDestination(state)` (which falls back to the
+  first connected account) rather than the raw stored id, so invested money
+  always lands on an account that exists — robust against a stale id from an
+  inconsistent hydrated snapshot. `savings.total` is now documented as the
+  **cumulative-invested source of truth**; each destination's `balance` is the
+  per-account breakdown.
+- **`migrateState` no longer grafts seed data onto a partial blob** (a
+  `savings` object missing `entries` used to inherit the two demo entries and
+  stop reconciling with its `total`).
+- **Market dates are relative now.** Close dates are generated relative to load
+  time (`daysOut(n)` in `src/data/markets.js`), so the demo never rots — before,
+  4 of 10 markets read as "closed" on any date well past mid-2026. The seeded
+  distribution is 7 open / 2 closing-soon / 1 just-closed (the just-closed one
+  carries a seed position so Portfolio's "ready to settle" flow shows on load).
+- **Copy/derived-value accuracy.** Insights "Prediction win rate" (it's sourced
+  only from prediction settlements, not challenges) + an accurate redirect count;
+  tie-safe Dashboard standing; MoneyKept "Avg per move"; `formatUSD` tolerates
+  `undefined`; stale "points"-era comments refreshed.
+
+Verified: `npm test` (**21 pass** — 4 new tests cover the currency scope, the
+price guard, the destination fallback, and the migrate safety), `npm run lint`,
+`npm run build` all clean; dev server serves HTTP 200.
+
+**Known dependency drift:** `playwright-core` is listed in `devDependencies`
+but is **not** in `node_modules` (declared, never installed). It's unused by the
+app; a `npm install` would reconcile it. The recommended Playwright e2e smoke
+test (below) still needs a browser binary.
+
+See [`docs/FEATURES.md`](docs/FEATURES.md) for the prioritized feature roadmap
+that came out of this audit.
+
+---
+
 ## Wave 6 — the funded model + connected accounts + walkthrough 💵
 
 This wave was the big product pivot: from play-money "points" to a funded
@@ -120,7 +172,7 @@ sensible end:
   (`npm test`) cover bets, overdraw/limit/cool-off guards, market + challenge
   settlement, savings, streak transitions, daily allowance, friend dedupe, and
   migration. `AppContext` is now thin React glue. (The suite has since grown to
-  **17 tests** for the dollar model + new account/tour actions.)
+  **21 tests** for the dollar model, account/tour actions, and Wave 7 fixes.)
 - **Responsible-gambling controls.** Self-imposed **daily stake limit** and
   **"take a break" cool-off** (24h/3d/1wk), enforced in the reducer and surfaced
   across Settings, betting, and challenges (urge tools stay open during a break).
@@ -234,8 +286,8 @@ Cross-cutting:
 ### Verified
 - `npm install` — clean (some upstream deprecation/audit warnings, none
   blocking).
-- `npm test` — **17 reducer unit tests pass** (Node's built-in runner, no deps),
-  covering the dollar model + new account/tour actions.
+- `npm test` — **21 reducer unit tests pass** (Node's built-in runner, no deps),
+  covering the dollar model, account/tour actions, and the Wave 7 audit fixes.
 - `npm run build` — succeeds.
 - `npm run dev` — boots on :5173, serves HTTP 200.
 - `npm run lint` — passes with no errors.
@@ -251,7 +303,7 @@ encourage more betting. The safety layer is central and all present:
   your future (Roth IRA by default), so your net worth only ever dips by the
   small fee.
 - **Persistent "Take a pause" urge flow** — reachable from anywhere, never locks.
-- **Self-imposed daily stake limits** (now in **dollars**) and **cool-off
+- **Self-imposed daily stake limits** (in **dollars**, on funded predictions) and **cool-off
   breaks** (24h / 3d / 1wk), enforced in the reducer.
 - **Real help lines** — 1-800-GAMBLER, 988, Gamblers Anonymous — in the urge
   flow and footer.
@@ -270,7 +322,7 @@ These are intentional MVP boundaries or honest rough edges, not bugs:
    account runs a fake "connecting…" animation and stores a name + a masked
    number (`src/data/accounts.js`, `ConnectAccountModal`). This is a demo of a
    real-money product, not the product.
-2. **Reducer is unit-tested; no e2e yet.** `npm test` runs 17 reducer tests
+2. **Reducer is unit-tested; no e2e yet.** `npm test` runs 21 reducer tests
    (`src/context/reducer.test.js`). There's still no component/e2e coverage — a
    Playwright smoke test of onboarding → connect → fund → predict → settle
    (win + loss) → urge is the next testing increment (needs a browser, so it's

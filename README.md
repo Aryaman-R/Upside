@@ -83,7 +83,7 @@ the high-arousal reds and flashing wins of typical gambling UIs.
 | 🏠 **Dashboard** | One overview: funded balance, invested total, open positions, streak/standing, a connect-accounts nudge, and a safety strip. |
 | 📊 **Insights** | Progress visualized — cumulative invested over time, prediction win-rate, and before/after mood shifts from the urge flow, plus a live engagement streak. |
 | 👋 **Onboarding & profile** | A first-run explainer of the funded model, name/avatar, and a self-set daily play allowance (for the social layer). Editable in **Settings**. |
-| 🧰 **Limits & breaks** | Set a **self-imposed daily stake limit** (in dollars) and **"take a break"** cool-off periods (24h / 3d / 1 week). Enforced across predicting *and* challenges — the pause tools and Invested always stay open. |
+| 🧰 **Limits & breaks** | Set a **self-imposed daily stake limit** (in dollars, on funded predictions) and **"take a break"** cool-off periods (24h / 3d / 1 week) that pause *both* predicting and challenges. The pause tools and Invested always stay open. |
 | ⚙️ **Settings & data controls** | Manage connected accounts + default destination, edit profile, set limits, **export your data** (JSON/CSV), and **reset progress** — everything stays on your device. |
 | ✨ **Upside Plus** *(teaser)* | A non-functional preview of an optional supporter tier. No payments, and safety features are never paywalled — see [`docs/MONETIZATION.md`](docs/MONETIZATION.md). |
 

@@ -256,8 +256,8 @@ All mutations go through `reducer(state, action)` in `src/context/reducer.js`.
 ### Funded predictions & money
 | Action | Payload | Effect |
 | --- | --- | --- |
-| `PLACE_BET` | `{ marketId, outcomeId, outcomeLabel, question, stake, price }` | Deducts `stake` **dollars** from `balance`, records it against today's stake total, prepends an open `Position`. Guards: no overdraw (`stake > balance`), no non-positive stakes, blocked during a cool-off or over the daily stake limit. |
-| `RESOLVE_MARKET` | `{ marketId, winningOutcomeId }` | Settles every open position on the market. **Win** → pays `stake × (1/price)` into `balance`, bumps `stats.wins`. **Loss** → computes `fee = stake × 0.05`, routes `stake − fee` into the **default destination** (via `creditDestination`), adds it to `savings.total`, appends a `kind:'loss'` savings entry, accrues `feesPaid`, bumps `stats.losses`. Records the winning outcome in `resolvedMarkets`. Net worth only ever dips by the small fee. |
+| `PLACE_BET` | `{ marketId, outcomeId, outcomeLabel, question, stake, price }` | Deducts `stake` **dollars** from `balance`, records it against today's dollar stake total, prepends an open `Position`. Guards: invalid price (must be a `0..1` probability), no overdraw (`stake > balance`), no non-positive stakes, blocked during a cool-off or over the daily (dollar) stake limit. |
+| `RESOLVE_MARKET` | `{ marketId, winningOutcomeId }` | Settles every open position on the market. **Win** → pays `stake × (1/price)` into `balance` (guarded so a stray `price` of 0 can't pay `Infinity`), bumps `stats.wins`. **Loss** → computes `fee = stake × 0.05`, routes `stake − fee` into the **live default destination** (`defaultDestination(state)`, which falls back to the first connected account), adds it to `savings.total`, appends a `kind:'loss'` savings entry, accrues `feesPaid`, bumps `stats.losses`. Records the winning outcome in `resolvedMarkets`. Net worth only ever dips by the small fee. |
 | `ADD_SAVINGS` | `{ amount, note }` | A **manual redirect** (e.g. from the urge flow): credits `amount` dollars into the default destination and `savings.total`, prepends a `kind:'redirect'` entry. **No fee** — it's your own money. |
 | `SET_SAVINGS_GOAL` | `{ goal }` | Updates the invested-goal target (clamped ≥ 1). |
 | `ADD_POINTS` | `{ amount }` | Adds **play points** (never real money). |
@@ -286,7 +286,7 @@ All mutations go through `reducer(state, action)` in `src/context/reducer.js`.
 | Action | Payload | Effect |
 | --- | --- | --- |
 | `SET_STAKE_LIMIT` | `{ amount }` | Sets the self-imposed daily **dollar** stake cap (0 = off). |
-| `START_COOLOFF` / `END_COOLOFF` | `{ hours }` / — | Starts/ends a "take a break" window. **`PLACE_BET` and `CREATE_CHALLENGE` are blocked while a cool-off is active or the daily stake limit is exceeded.** |
+| `START_COOLOFF` / `END_COOLOFF` | `{ hours }` / — | Starts/ends a "take a break" window. **A cool-off blocks both `PLACE_BET` and `CREATE_CHALLENGE`.** The daily stake limit is a **dollars** cap and blocks only `PLACE_BET` — play-point challenges aren't governed by it. |
 | `CHECK_IN` | — | Advances the engagement streak on consecutive days, resets after a gap (runs once per load). |
 | `CLAIM_DAILY` | — | Grants the daily play-points allowance once per day. |
 
@@ -295,7 +295,7 @@ All mutations go through `reducer(state, action)` in `src/context/reducer.js`.
 | --- | --- | --- |
 | `ADD_FRIEND` / `REMOVE_FRIEND` | `{ friend }` / `{ id }` | Adds (deduped) / removes a friend (also clears group rosters). |
 | `CREATE_GROUP` / `LEAVE_GROUP` | `{ name, emoji, memberIds }` / `{ id }` | Creates/removes a group. |
-| `CREATE_CHALLENGE` | `{ friend, marketId, question, outcomeId, outcomeLabel, stake, price }` | Escrows **play points** on a head-to-head pick vs a friend (same cool-off / limit guards as bets). |
+| `CREATE_CHALLENGE` | `{ friend, marketId, question, outcomeId, outcomeLabel, stake, price }` | Escrows **play points** on a head-to-head pick vs a friend. Blocked during a cool-off; **not** governed by the dollar daily stake limit. |
 | `RESOLVE_CHALLENGE` | `{ id, won }` | Settles a challenge; winner takes the 2× matched pot. |
 | `LOG_URGE` | `{ prompt, reflection, moodBefore, moodAfter, savedSnapshot }` | Prepends a `JournalEntry`. |
 | `HYDRATE` | `{ state }` | Replaces state with a (migrated) snapshot — used by cloud sync. |

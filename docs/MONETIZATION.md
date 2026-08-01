@@ -93,8 +93,8 @@ Why this is honest and mission-aligned:
 
 Sell Upside as a configurable, white-labeled harm-reduction tool to
 organizations whose mission already aligns with ours. A shareable, no-signup
-walkthrough (`?demo=1` / `?tour=1`) is a strong sales asset here — buyers can
-experience the loss-to-savings loop end to end without funding anything.
+walkthrough (`?tour=1`) is a strong sales asset here — buyers can experience the
+loss-to-savings loop end to end without funding anything.
 
 | Buyer | Why they'd pay | Motion |
 | --- | --- | --- |

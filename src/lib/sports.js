@@ -2,7 +2,7 @@ const ESPN_BASE = 'https://site.api.espn.com/apis/site/v2/sports'
 const SPORTS_DB_BASE = 'https://www.thesportsdb.com/api/v1/json'
 
 export const SPORTS_SOURCES = [
-  { sport: 'American Football', league: 'NFL', provider: 'espn', path: 'football/nfl' },
+  { sport: 'American Football', league: 'NFL', provider: 'espn', path: 'football/nfl', draw: true, drawPrice: 0.02 },
   { sport: 'Basketball', league: 'NBA', provider: 'espn', path: 'basketball/nba' },
   { sport: 'Basketball', league: 'WNBA', provider: 'espn', path: 'basketball/wnba' },
   { sport: 'Baseball', league: 'MLB', provider: 'espn', path: 'baseball/mlb' },
@@ -12,9 +12,9 @@ export const SPORTS_SOURCES = [
   { sport: 'Tennis', league: 'ATP', provider: 'espn', path: 'tennis/atp' },
   { sport: 'Tennis', league: 'WTA', provider: 'espn', path: 'tennis/wta' },
   { sport: 'Golf', league: 'PGA Tour', provider: 'espn', path: 'golf/pga', tournament: true },
-  { sport: 'MMA', league: 'UFC', provider: 'espn', path: 'mma/ufc' },
-  { sport: 'Cricket', league: 'Indian Premier League', provider: 'sportsdb', leagueId: '4460' },
-  { sport: 'Rugby', league: 'English Premiership Rugby', provider: 'sportsdb', leagueId: '4414' },
+  { sport: 'MMA', league: 'UFC', provider: 'espn', path: 'mma/ufc', draw: true, drawPrice: 0.03 },
+  { sport: 'Cricket', league: 'Indian Premier League', provider: 'sportsdb', leagueId: '4460', draw: true },
+  { sport: 'Rugby', league: 'English Premiership Rugby', provider: 'sportsdb', leagueId: '4414', draw: true },
   { sport: 'Volleyball', league: 'Italian Volleyball League', provider: 'sportsdb', leagueId: '4544' },
   { sport: 'Motorsport', league: 'Formula 1', provider: 'sportsdb', leagueId: '4370', completion: true },
 ]
@@ -22,6 +22,7 @@ export const SPORTS_SOURCES = [
 export const SPORT_FILTERS = ['All', ...new Set(SPORTS_SOURCES.map(({ sport }) => sport))]
 
 const finishedStatuses = new Set(['FT', 'AET', 'AOT', 'AP', 'AW'])
+const canceledStatuses = new Set(['CANC', 'POST', 'ABD'])
 
 function dateKey(date) {
   return new Date(date).toISOString().slice(0, 10).replaceAll('-', '')
@@ -43,13 +44,15 @@ export function americanOddsProbability(value) {
   return odds > 0 ? 100 / (odds + 100) : -odds / (-odds + 100)
 }
 
-function espnPrices(competition, competitors, draw) {
+function espnPrices(competition, competitors, source) {
   const moneyline = competition.odds?.[0]?.moneyline
   const values = competitors.map((competitor) => {
     const side = competitor.homeAway === 'home' ? moneyline?.home : moneyline?.away
     return americanOddsProbability(side?.close?.odds)
   })
-  if (draw) values.push(americanOddsProbability(moneyline?.draw?.close?.odds))
+  if (source.draw) {
+    values.push(americanOddsProbability(moneyline?.draw?.close?.odds) || source.drawPrice || 0.2)
+  }
   return normalizedPrices(values)
 }
 
@@ -58,7 +61,7 @@ function scoreLabel(competitors, state) {
   return competitors.map((competitor) => `${competitorName(competitor)} ${competitor.score ?? '–'}`).join(' · ')
 }
 
-function completionMarket({ id, name, date, state, detail, source, receivedAt }) {
+function completionMarket({ id, name, date, state, detail, source, receivedAt, winnerOutcomeId = state === 'post' ? 'yes' : null }) {
   const completed = state === 'post'
   return {
     id,
@@ -75,7 +78,7 @@ function completionMarket({ id, name, date, state, detail, source, receivedAt })
     state,
     statusDetail: detail,
     updatedAt: receivedAt,
-    winnerOutcomeId: completed ? 'yes' : null,
+    winnerOutcomeId: completed ? winnerOutcomeId : null,
     outcomes: [
       { id: 'yes', label: 'Yes', price: 0.95 },
       { id: 'no', label: 'No', price: 0.05 },
@@ -128,7 +131,7 @@ export function marketsFromEspnEvent(event, source, receivedAt = new Date().toIS
     const state = competition.status?.type?.state || event.status?.type?.state || 'pre'
     const completed = Boolean(competition.status?.type?.completed || event.status?.type?.completed)
     const draw = Boolean(source.draw)
-    const prices = espnPrices(competition, competitors, draw)
+    const prices = espnPrices(competition, competitors, source)
     let winnerOutcomeId = null
     if (completed) {
       const winner = competitors.find((competitor) => competitor.winner)
@@ -149,7 +152,9 @@ export function marketsFromEspnEvent(event, source, receivedAt = new Date().toIS
       category: 'Sports',
       sport: source.sport,
       league: source.league,
-      question: `Who will win: ${competitors.map(competitorName).join(' or ')}?`,
+      question: draw
+        ? `What will the result be: ${competitors.map(competitorName).join(', ')}, or draw?`
+        : `Who will win: ${competitors.map(competitorName).join(' or ')}?`,
       closeDate: competition.date || event.date,
       eventDate: competition.date || event.date,
       volume: 0,
@@ -179,8 +184,11 @@ export function marketsFromEspnEvent(event, source, receivedAt = new Date().toIS
 }
 
 export function marketFromSportsDbEvent(event, source, receivedAt = new Date().toISOString()) {
-  const date = event.strTimestamp?.endsWith('Z') ? event.strTimestamp : `${event.strTimestamp}Z`
+  const timestamp = event.strTimestamp || (event.dateEvent ? `${event.dateEvent}T${event.strTime || '00:00:00'}` : null)
+  if (!timestamp) return null
+  const date = timestamp.endsWith('Z') ? timestamp : `${timestamp}Z`
   const completed = finishedStatuses.has(event.strStatus)
+  const canceled = canceledStatuses.has(event.strStatus)
   const hasTeams = Boolean(event.strHomeTeam && event.strAwayTeam)
   if (!hasTeams) {
     if (!source.completion) return null
@@ -188,16 +196,17 @@ export function marketFromSportsDbEvent(event, source, receivedAt = new Date().t
       id: `live-sportsdb-${event.idEvent}`,
       name: event.strEvent,
       date,
-      state: completed ? 'post' : event.strStatus && event.strStatus !== 'NS' ? 'in' : 'pre',
+      state: completed || canceled ? 'post' : event.strStatus && event.strStatus !== 'NS' ? 'in' : 'pre',
       detail: event.strStatus || 'Scheduled',
       source,
       receivedAt,
+      winnerOutcomeId: canceled ? 'no' : completed ? 'yes' : null,
     })
   }
 
   const homeScore = Number(event.intHomeScore)
   const awayScore = Number(event.intAwayScore)
-  const draw = source.sport === 'Soccer'
+  const draw = Boolean(source.draw)
   const outcomes = [
     { id: String(event.idHomeTeam || 'home'), label: event.strHomeTeam, price: draw ? 0.4 : 0.5 },
     { id: String(event.idAwayTeam || 'away'), label: event.strAwayTeam, price: draw ? 0.4 : 0.5 },
@@ -215,7 +224,9 @@ export function marketFromSportsDbEvent(event, source, receivedAt = new Date().t
     category: 'Sports',
     sport: source.sport,
     league: source.league,
-    question: `Who will win: ${event.strHomeTeam} or ${event.strAwayTeam}?`,
+    question: draw
+      ? `What will the result be: ${event.strHomeTeam}, ${event.strAwayTeam}, or draw?`
+      : `Who will win: ${event.strHomeTeam} or ${event.strAwayTeam}?`,
     closeDate: date,
     eventDate: date,
     volume: 0,

@@ -69,6 +69,24 @@ test('TheSportsDB final score identifies the official winner', () => {
   assert.equal(market.winnerOutcomeId, 'away')
 })
 
+test('tied sports settle to a listed draw outcome', () => {
+  const market = marketFromSportsDbEvent({
+    idEvent: '43', strTimestamp: '2026-08-01T19:00:00', strStatus: 'FT',
+    strHomeTeam: 'Home', strAwayTeam: 'Away', idHomeTeam: 'home', idAwayTeam: 'away',
+    intHomeScore: '20', intAwayScore: '20',
+  }, { sport: 'Rugby', league: 'Premiership', provider: 'sportsdb', draw: true })
+  assert.equal(market.winnerOutcomeId, 'draw')
+  assert.ok(market.outcomes.some(({ id }) => id === 'draw'))
+})
+
+test('a canceled completion market settles No', () => {
+  const market = marketFromSportsDbEvent({
+    idEvent: '44', strEvent: 'Grand Prix', strTimestamp: '2026-08-01T19:00:00', strStatus: 'CANC',
+  }, { sport: 'Motorsport', league: 'Formula 1', provider: 'sportsdb', completion: true })
+  assert.equal(market.state, 'post')
+  assert.equal(market.winnerOutcomeId, 'no')
+})
+
 test('a real event market flows from placement through official settlement', () => {
   const scheduled = espnEvent({ date: '2099-08-01T19:00:00Z' })
   scheduled.competitions[0].date = scheduled.date

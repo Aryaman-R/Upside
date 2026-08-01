@@ -58,7 +58,8 @@ the app is an honest demo of a funded product, not a live financial system.
   pull-on-sign-in / debounced-push-on-change, offline-first. With no env it's
   inert and the app stays fully local. See [`BACKEND.md`](BACKEND.md).
 - **Routing:** `react-router-dom` with ten routes plus a catch-all redirect (see
-  §4).
+  §4). Route pages are **code-split** via `React.lazy` + `Suspense` in `App.jsx`
+  (the landing Dashboard stays eager), so the initial JS chunk stays small.
 - **Styling:** Tailwind CSS utility classes, with two shared component classes
   (`.surface`, `.surface-muted`) defined in `index.css` and a small brand color
   scale in `tailwind.config.js`.
@@ -383,6 +384,11 @@ the fee).
   source into `balance` (quick amounts + free entry → `FUND_BALANCE`). Disabled
   until a funding source is connected; also carries a "no real transfer happens"
   disclaimer.
+- **accounts/WithdrawModal.jsx** — the inverse: a **simulated** withdrawal of
+  winnings back to the funding source (quick amounts + a "Max" chip → guarded
+  `WITHDRAW_BALANCE`, capped at the liquid `balance`). Reachable from a
+  "Withdraw" button on the Connect Accounts funding card (disabled at $0),
+  completing the fund → predict → win → withdraw loop.
 - **social/ChallengeModal.jsx**, **social/CreateGroupModal.jsx** — head-to-head
   challenge composer and group builder (play points).
 - **markets/MarketCard.jsx** — one market; outcome buttons trigger the bet flow;
@@ -419,8 +425,10 @@ the fee).
 - **MoneyKept** (`/money-kept`, labeled **"Invested"**) — hero total invested, a
   "where it's invested" card listing destination balances, KPI tiles, the
   **"redirect an impulse"** form (`data-tour="money-kept-form"`, quick dollar
-  amounts + note → `ADD_SAVINGS`; `SET_SAVINGS_GOAL` for the goal), and a history
-  log of loss + redirect entries. Links to `/connect` to manage accounts.
+  amounts + note → `ADD_SAVINGS`; `SET_SAVINGS_GOAL` for the goal), an
+  **illustrative compound-growth projection** (`futureValue` at ~7%/yr over
+  10/20/30 years, clearly labeled not-a-promise), and a history log of loss +
+  redirect entries. Links to `/connect` to manage accounts.
 - **ConnectAccounts** (`/connect`) — the account hub. A prominent **demo/simulation
   banner**, a plain-language "how it works" (fund → predict → losses become
   savings), a **Balance / Invested / Total** summary, the **funding source**
@@ -445,23 +453,29 @@ the fee).
 
 ## 4a. Testing
 
-The pure reducer is unit-tested with **Node's built-in test runner** (no test
-framework dependency): `npm test` runs `src/context/reducer.test.js` (**17
-tests**) covering the money-affecting paths and responsible-gambling guards.
+The pure logic is unit-tested with **Node's built-in test runner** (no test
+framework dependency): `npm test` runs `src/**/*.test.js` (**27 tests** —
+`context/reducer.test.js` for state logic + `lib/format.test.js` for the money
+helpers) covering the money-affecting paths and responsible-gambling guards.
 Coverage includes: `PLACE_BET` deducting **dollars** from `balance` (plus
-overdraw/non-positive/daily-limit/cool-off rejection); `RESOLVE_MARKET` paying
-winners `1/price` into the balance and routing a losing stake into savings
-**minus the 5% fee** (asserting `savings.total`, the destination's `balance`, and
-`feesPaid` all move by the right amounts); `ADD_SAVINGS` investing into the
-default destination **without** a fee; the funding/destination lifecycle
-(`FUND_BALANCE`, `CONNECT_DESTINATION`, `SET_DEFAULT_DESTINATION`,
-`REMOVE_DESTINATION` with default fallback); the tour flow
+overdraw/non-positive/daily-limit/cool-off/**invalid-price** rejection);
+`RESOLVE_MARKET` paying winners `1/price` into the balance and routing a losing
+stake into savings **minus the 5% fee** (asserting `savings.total`, the
+destination's `balance`, and `feesPaid` all move by the right amounts), including
+the **fallback default destination** after the default is removed; `ADD_SAVINGS`
+investing into the default destination **without** a fee; the
+funding/destination lifecycle (`FUND_BALANCE`, `WITHDRAW_BALANCE` with an
+overdraw guard, `CONNECT_DESTINATION`, `SET_DEFAULT_DESTINATION`,
+`REMOVE_DESTINATION` with default fallback); the **currency-scoped stake limit**
+(dollar predictions counted, play-point challenges not); the tour flow
 (`COMPLETE_ONBOARDING` offering it once, then `START_TOUR` / `SET_TOUR_STEP` /
 `END_TOUR`); plus goal clamping, streak transitions, the daily allowance,
-challenge settlement, friend dedupe, `HYDRATE`, and `migrateState` backfill.
-Keeping the reducer pure (in `reducer.js`, free of React) is what makes this
-possible. Not yet covered: component/e2e tests (a Playwright smoke test is the
-next increment — see HANDOFF).
+challenge settlement, friend dedupe, `HYDRATE`, and `migrateState` backfill
+(including that it never grafts seed entries onto a partial blob). The format
+helpers cover `payoutDollars`/`profitDollars`, `lossSplit`, `futureValue`, the
+`formatUSD` guard, and `marketStatus`. Keeping the logic pure (in `reducer.js`
+and `format.js`, free of React) is what makes this possible. Not yet covered:
+component/e2e tests (a Playwright smoke test is the next increment — see HANDOFF).
 
 ---
 

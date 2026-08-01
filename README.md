@@ -73,10 +73,10 @@ the high-arousal reds and flashing wins of typical gambling UIs.
 
 | Feature | What it does |
 | --- | --- |
-| 🔗 **Connect Accounts** *(`/connect`)* | A simulated account-linking flow: connect a bank **funding source**, then a **Roth IRA / high-yield savings / other-retirement** destination for redirected losses. Pick a default destination, add funds, manage everything. **Nothing actually connects** — it's a mock. |
+| 🔗 **Connect Accounts** *(`/connect`)* | A simulated account-linking flow: connect a bank **funding source**, then a **Roth IRA / high-yield savings / other-retirement** destination for redirected losses. Pick a default destination, add funds, **withdraw winnings**, manage everything. **Nothing actually connects** — it's a mock. |
 | 🎯 **Funded prediction markets** | Browse markets across Sports, Crypto, News, Pop Culture, and Science. Stake **dollars** from your balance on an outcome. The bet slip shows both endings up front: win → profit to balance; lose → your stake invested in your Roth IRA. |
 | 🎟️ **Portfolio** | Track open predictions, simulate settlement, and see history. A win pays your balance; a loss invests into your destination account (never shown as money simply gone). |
-| 💚 **Invested** *(`/money-kept`)* | The reframed "Money Kept": a running total of dollars invested from losses **and** redirected urges, a per-destination breakdown, a goal + progress bar, and a full history log. |
+| 💚 **Invested** *(`/money-kept`)* | The reframed "Money Kept": a running total of dollars invested from losses **and** redirected urges, a per-destination breakdown, a goal + progress bar, a **compound-growth projection** of what it could become, and a full history log. |
 | 🫧 **Take a pause** | A persistent, always-available button opens a 4-step urge intervention: name the feeling → enforced cooldown → reflection journaling → redirect an impulse into savings → mood check + real support resources. Never locks, even during a break. |
 | 🧭 **Guided walkthrough** | "One evening with Upside" — an in-app spotlight tour that explains the whole model. Offered after onboarding, replayable from **Settings**, or open it anytime with **`?tour=1`**. |
 | 🏆 **Leaderboard & 🫂 Friends** | A friendly **play-points** social layer: mock rivals ranked by points (with you highlighted), plus friends, groups, and head-to-head challenges. Play points are separate from your real-money balance. |
@@ -189,7 +189,7 @@ src/
 ├── components/
 │   ├── ui/                  # reusable primitives (Button, Card, Modal, …)
 │   ├── layout/Layout.jsx    # sidebar nav + persistent "Take a pause" button
-│   ├── accounts/            # ConnectAccountModal, FundBalanceModal
+│   ├── accounts/            # ConnectAccountModal, FundBalanceModal, WithdrawModal
 │   ├── markets/             # MarketCard, BetModal (both-outcomes receipt)
 │   ├── tour/GuidedTour.jsx  # the in-app spotlight walkthrough
 │   └── urge/UrgeModal.jsx   # the 4-step intervention flow
